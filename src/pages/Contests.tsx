@@ -47,7 +47,7 @@ export function Contests() {
         {list?.map((c) => {
           const left = (c.startTimeSeconds ?? 0) - now / 1000;
           return (
-            <div className="contest" key={c.id} style={{ gridTemplateColumns: "1fr auto auto" }}>
+            <div className="contest up" key={c.id}>
               <div style={{ minWidth: 0 }}>
                 <a href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" className="contest-name">
                   {c.name}
@@ -67,7 +67,7 @@ export function Contests() {
                   </a>
                 )}
               </div>
-              <div className={`countdown ${left < 86400 ? "soon" : ""}`} style={{ minWidth: 84 }}>
+              <div className={`countdown ${left < 86400 ? "soon" : ""}`}>
                 {c.phase === "CODING" ? "Live now" : fmtDuration(left, left < 86400)}
               </div>
             </div>
@@ -145,7 +145,7 @@ function ContestUpsolve({ h }: { h: { id: number; name: string; rank: number; d:
                 const done = solved(p.index);
                 const target = !done && unsolved[0]?.index === p.index;
                 return (
-                  <div key={p.index} className="pick" style={{ opacity: done ? 0.6 : 1 }}>
+                  <div key={p.index} className={`pick ${done ? "done" : ""}`}>
                     <span className="num" style={{ width: 28 }}>{p.index}</span>
                     <div style={{ minWidth: 0 }}>
                       <a className="pick-name" href={`https://codeforces.com/contest/${h.id}/problem/${p.index}`} target="_blank" rel="noreferrer">

@@ -137,7 +137,7 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
             ))}
           </select>
         </div>
-        <label className="row-flex small" style={{ height: 44, fontWeight: 500 }}>
+        <label className="row-flex small check">
           <input type="checkbox" checked={hideSolved} onChange={(e) => setHideSolved(e.target.checked)} /> Skip solved
         </label>
         <button className="btn primary" onClick={roll} disabled={!u || pool.length === 0}>
@@ -227,7 +227,9 @@ function MockSetup({ u }: { u: Universe | null }) {
         ))}
       </div>
       <p className="tiny faint" style={{ marginTop: 12 }}>
-        Problems come from rounds of the last six years, skipping anything in your sheets or already attempted, so the round stays unspoiled.
+        {u
+          ? "Problems come from rounds of the last six years, skipping anything in your sheets or already attempted, so the round stays unspoiled."
+          : "Loading the Codeforces problemset. Rounds can start once it's in."}
       </p>
     </section>
   );
@@ -318,11 +320,9 @@ function MockRunning() {
         {mock.problems.map((p, k) => (
           <div key={p.id} className={`mock-card ${p.solvedAt ? "solved" : ""}`}>
             <div className="row-flex" style={{ justifyContent: "space-between" }}>
-              <span className="mock-letter" style={{ color: p.solvedAt ? "var(--accent)" : undefined }}>
-                {letters[k]}
-              </span>
+              <span className="mock-letter">{letters[k]}</span>
               {p.solvedAt ? (
-                <span className="small" style={{ color: "var(--accent)" }}>
+                <span className="small solved-at">
                   Solved at {fmtDuration((p.solvedAt - mock.startedAt) / 1000, true)}
                 </span>
               ) : (

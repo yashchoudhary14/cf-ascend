@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
-import { Bar, Glyph, rk } from "../components/ui";
+import { Bar, Glyph, rk, sectionTitle } from "../components/ui";
 import { PROBLEMS, SECTIONS, type Sheet } from "../lib/data";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
@@ -48,7 +48,7 @@ export function Sheets() {
           <section key={s.id} className="section-block">
             <header>
               <div>
-                <h2>{s.title}</h2>
+                <h2>{sectionTitle(s)}</h2>
                 <p className="small muted" style={{ marginTop: 4, maxWidth: "70ch" }}>
                   {s.blurb}
                 </p>
@@ -57,7 +57,7 @@ export function Sheets() {
                 {done} of {ids.size} solved
               </span>
             </header>
-            <div className={`sheet-grid ${s.id === "ladder" ? "ladder-grid" : ""}`}>
+            <div className={`sheet-grid ${s.id === "ladder" ? "ladder-grid" : s.id === "div2" ? "quad-grid" : ""}`}>
               {s.sheets.map((sh) => (
                 <SheetCard key={sh.id} sheet={sh} ladder={s.id === "ladder"} />
               ))}

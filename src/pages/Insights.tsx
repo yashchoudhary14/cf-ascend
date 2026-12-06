@@ -168,19 +168,21 @@ function RatingSpread({ dist }: { dist: Record<string, number> }) {
   if (!keys.length) return null;
   const max = Math.max(...Object.values(dist));
   return (
-    <div style={{ marginTop: 24 }}>
+    // minWidth 0 lets 25+ buckets shrink to fit a phone instead of pushing the page sideways;
+    // on phones only every 400 gets a label and the counts above the bars are hidden.
+    <div className="spread" style={{ marginTop: 24 }}>
       <h3 style={{ marginBottom: 10 }}>Ratings of the problems you've solved</h3>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 120 }}>
+      <div className="spread-bars" style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 120 }}>
         {keys.map((k) => (
-          <div key={k} title={`${dist[k]} solved at ${k}`} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
-            <span className="tiny faint">{dist[k]}</span>
+          <div key={k} title={`${dist[k]} solved at ${k}`} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
+            <span className="tiny faint spread-n">{dist[k]}</span>
             <span style={{ width: "100%", maxWidth: 28, height: `${(dist[k] / max) * 80}%`, minHeight: 2, background: rankVar(k), borderRadius: 4 }} />
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+      <div className="spread-x" style={{ display: "flex", gap: 4, marginTop: 6 }}>
         {keys.map((k) => (
-          <span key={k} className="tiny faint" style={{ flex: 1, textAlign: "center", fontSize: 10.5 }}>
+          <span key={k} className={`tiny faint ${k % 400 ? "minor" : ""}`} style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 10.5, whiteSpace: "nowrap" }}>
             {k}
           </span>
         ))}
