@@ -6,9 +6,10 @@ import { Bar, Glyph, RatingChip, Ring, fmtDuration, rk, useNow } from "../compon
 import { fetchContests, type CFContest } from "../lib/cf";
 import { ALL_PROBLEM_IDS, CONTESTS, PROBLEMS, SECTIONS, nextRank, problemUrl, rankOf, sheetById, shortContest } from "../lib/data";
 import { nextUp, practiceLevel, streak, tagReport, weakTags } from "../lib/recommend";
+import { PATHS, nextInPath, pathByKey, pathDone } from "../lib/paths";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
-import { problemOfDay, ratingEta, solvedToday } from "../lib/trainer";
+import { problemOfDay, ratingEta, solvedToday, stageFor } from "../lib/trainer";
 
 export function Dashboard() {
   const st = useStore();
@@ -23,6 +24,7 @@ export function Dashboard() {
     <div className="page">
       <div className="bento">
         <Hero />
+        <PathStrip />
         <Today />
 
         <section className="panel span-8">
@@ -210,6 +212,47 @@ function Hero() {
         </div>
       </div>
       <ClimbMap status={st.status} level={level} />
+    </section>
+  );
+}
+
+// The guided path you're on, or the one for your level if you haven't started one.
+function PathStrip() {
+  const st = useStore();
+  const active = st.activePath ? pathByKey(st.activePath) : undefined;
+  const path = active ?? PATHS[stageFor(st.rating)];
+  const done = pathDone(path, st.status);
+  const next = nextInPath(path, st.status, st.paths[path.key]?.skipped ?? {});
+  const after = !next && path.next ? pathByKey(path.next) : undefined;
+  return (
+    <section className="panel span-12 path-cta">
+      <div className="grow">
+        <div className="row-flex" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ fontSize: 15 }}>
+            {active ? "Your path" : "Guided path"}: {path.title}
+          </h2>
+          <span className="small faint">
+            {path.from} to {path.to}
+          </span>
+        </div>
+        <Bar value={done} total={path.problems.length} thin />
+        <span className="small muted">
+          {!next
+            ? `All ${path.problems.length} problems solved.`
+            : active
+              ? `${done} of ${path.problems.length} solved. Next: ${PROBLEMS[next].n}, unit ${path.unitOf[next] + 1} of ${path.units.length}.`
+              : `Every problem for this range in order, ${path.units.length} short units. ${done ? `You've already solved ${done}.` : ""}`}
+        </span>
+      </div>
+      {next ? (
+        <a className={`btn ${active ? "primary" : ""}`} href={href(active ? `path/${path.key}/go` : `path/${path.key}`)}>
+          {active ? "Continue" : "Open path"}
+        </a>
+      ) : after ? (
+        <a className="btn primary" href={href(`path/${after.key}`)}>
+          Next path
+        </a>
+      ) : null}
     </section>
   );
 }

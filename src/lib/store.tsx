@@ -57,6 +57,8 @@ export interface Persisted {
   feel: Record<string, Feel>;
   badges: Record<string, number>; // badge id -> unlocked at (ms)
   badgesSeeded: boolean;
+  paths: Record<string, { startedAt: number; skipped: Record<string, number> }>; // guided paths by stage key
+  activePath: string | null;
   v: number; // stored-data version, for one-off migrations
 }
 
@@ -77,6 +79,8 @@ export const DEFAULT: Persisted = {
   feel: {},
   badges: {},
   badgesSeeded: false,
+  paths: {},
+  activePath: null,
   v: 2,
 };
 

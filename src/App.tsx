@@ -8,6 +8,7 @@ import { recentUpsolves } from "./lib/trainer";
 import { Contests } from "./pages/Contests";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
+import { PathView } from "./pages/PathView";
 import { Practice } from "./pages/Practice";
 import { Revise } from "./pages/Revise";
 import { Roadmap } from "./pages/Roadmap";
@@ -34,7 +35,7 @@ export function App() {
   const route = useRoute();
   const st = useStore();
   const top = route[0] ?? "";
-  const active = top === "sheet" ? "sheets" : top;
+  const active = top === "sheet" ? "sheets" : top === "path" ? "roadmap" : top;
   const due = Object.values(st.starred).filter((t) => t <= Date.now()).length;
   const upsolve = recentUpsolves(st.sync).length; // tried in the last 30 days, not accepted yet
 
@@ -54,6 +55,9 @@ export function App() {
       break;
     case "roadmap":
       page = <Roadmap />;
+      break;
+    case "path":
+      page = <PathView pathKey={route[1] ?? ""} mode={route[2]} problem={route[3]} />;
       break;
     case "contests":
       page = <Contests />;

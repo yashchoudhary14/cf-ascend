@@ -2,7 +2,7 @@
 // Codeforces sync data isn't included: it's re-fetched from your handle on each device.
 import { DEFAULT, type Persisted } from "./store";
 
-export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded"] as const;
+export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "paths", "activePath"] as const;
 export type Progress = Pick<Persisted, (typeof SYNCED)[number]>;
 
 export function pickProgress(s: Persisted): Progress {
@@ -44,7 +44,17 @@ export function parseProgress(json: string): Progress | null {
     feel,
     badges: numMap(raw.badges),
     badgesSeeded: raw.badgesSeeded === true,
+    paths: parsePaths(raw.paths),
+    activePath: typeof raw.activePath === "string" ? raw.activePath : null,
   };
+}
+
+function parsePaths(v: unknown): Progress["paths"] {
+  const out: Progress["paths"] = {};
+  if (isObj(v))
+    for (const [k, x] of Object.entries(v))
+      if (isObj(x) && typeof x.startedAt === "number") out[k] = { startedAt: x.startedAt, skipped: numMap(x.skipped) };
+  return out;
 }
 
 function unionNum(a: Record<string, number>, b: Record<string, number>, pick: (x: number, y: number) => number) {
@@ -75,7 +85,16 @@ export function mergeProgress(base: Progress, other: Progress): Progress {
     feel: { ...other.feel, ...base.feel },
     badges: unionNum(base.badges, other.badges, Math.min),
     badgesSeeded: base.badgesSeeded || other.badgesSeeded,
+    paths: mergePaths(base.paths, other.paths),
+    activePath: base.activePath ?? other.activePath,
   };
+}
+
+function mergePaths(a: Progress["paths"], b: Progress["paths"]): Progress["paths"] {
+  const out = { ...b, ...a };
+  for (const k of Object.keys(a))
+    if (b[k]) out[k] = { startedAt: Math.min(a[k].startedAt, b[k].startedAt), skipped: { ...b[k].skipped, ...a[k].skipped } };
+  return out;
 }
 
 // True when a copy holds nothing worth keeping (a fresh device).

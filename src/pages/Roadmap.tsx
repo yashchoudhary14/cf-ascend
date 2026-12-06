@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import { Medal, useBadges } from "../components/trainer";
-import { Glyph, rk } from "../components/ui";
+import { Bar, Glyph, rk } from "../components/ui";
 import { PROBLEMS, rankOf, sheetById } from "../lib/data";
+import { PATHS, pathDone } from "../lib/paths";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
 import { STAGES, mastery, sheetProgress, stageFor } from "../lib/trainer";
@@ -18,7 +19,7 @@ export function Roadmap() {
         <div>
           <h1>Roadmap</h1>
           <p className="muted">
-            What to learn at each step from 1200 to 2100, and how far along you are. Mastery comes from how much of each sheet you've solved.
+            What to learn at each step from 1200 to 2100. Open a stage's path to be guided through every one of its problems in order, one at a time.
           </p>
         </div>
       </div>
@@ -27,8 +28,9 @@ export function Roadmap() {
         {STAGES.map((s, i) => {
           const sheets = [...s.ladders, s.div2, ...s.topics];
           const prog = sheets.map((id) => sheetProgress(id, st.status));
-          const done = prog.reduce((a, p) => a + p.done, 0);
-          const total = prog.reduce((a, p) => a + p.total, 0);
+          const path = PATHS[i];
+          const pDone = pathDone(path, st.status);
+          const started = !!st.paths[path.key];
           const style = { ...rk(s.from), "--rk2": `var(--rk-${rankOf(s.to).key})` } as CSSProperties;
           return (
             <section key={s.from} className={`stage ${i === cur ? "current" : i < cur ? "past" : ""}`} style={style}>
@@ -38,23 +40,35 @@ export function Roadmap() {
                 <span className="to">{s.to}</span>
               </div>
               <div className="stage-body">
-                <div className="row-flex" style={{ justifyContent: "space-between" }}>
+                <div className="row-flex" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <h2>{s.title}</h2>
+                    <h2>
+                      <a className="stage-link" href={href(`path/${path.key}`)}>
+                        {s.title}
+                      </a>
+                    </h2>
                     <p className="small muted" style={{ marginTop: 4, fontWeight: 500 }}>
                       {s.goal}
                     </p>
                   </div>
-                  <span className="chip">
-                    {i === cur ? "You are here · " : ""}
-                    {done}/{total} solved
-                  </span>
+                  {i === cur && <span className="chip">You are here</span>}
                 </div>
                 <ul>
                   {s.focus.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
+                <div className="path-cta">
+                  <div className="grow">
+                    <Bar value={pDone} total={path.problems.length} thin />
+                    <span className="small faint">
+                      Guided path: {pDone} of {path.problems.length} solved, {path.units.length} units
+                    </span>
+                  </div>
+                  <a className={`btn sm ${i === cur || started ? "primary" : ""}`} href={href(`path/${path.key}`)}>
+                    {started ? "Continue path" : "Open path"}
+                  </a>
+                </div>
                 <div className="stage-sheets">
                   {sheets.map((id, k) => {
                     const sh = sheetById(id);
