@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CFError, fetchSolvedSet, syncUser, type SyncData } from "./cf";
+import { CFError, fetchRecentAC, fetchSolvedSet, syncUser, type SyncData } from "./cf";
 import { nextRank, rankOf } from "./data";
 
 const KEY = "ascend:v1"; // storage key kept from the first release so saved progress survives
@@ -23,11 +23,27 @@ export interface Settings {
   hideTags: boolean;
   hideRatings: boolean;
   goal: number | null;
+  dailyGoal: number;
 }
-interface Persisted {
+export interface Timer {
+  id: string;
+  name: string;
+  url: string;
+  start: number;
+}
+export type Feel = 1 | 2 | 3; // easy, fine, hard
+export interface MockResult {
+  at: number;
+  solved: number;
+  total: number;
+  durationMin: number;
+  avgRating: number;
+  perf?: number;
+}
+export interface Persisted {
   handle: string;
   friends: string[];
-  manual: Record<string, number>; // marked solved by hand
+  manual: Record<string, number>; // marked solved by hand (ms)
   starred: Record<string, number>; // id -> next revision due (ms)
   revCount: Record<string, number>; // how many times revised
   notes: Record<string, string>;
@@ -35,21 +51,33 @@ interface Persisted {
   sync: SyncData | null;
   friendSync: Record<string, { solved: string[]; at: number }>;
   mock: MockRound | null;
-  mockHistory: { at: number; solved: number; total: number; durationMin: number; avgRating: number }[];
+  mockHistory: MockResult[];
+  timer: Timer | null;
+  solveTimes: Record<string, number>; // id -> seconds from timer start to accepted
+  feel: Record<string, Feel>;
+  badges: Record<string, number>; // badge id -> unlocked at (ms)
+  badgesSeeded: boolean;
+  v: number; // stored-data version, for one-off migrations
 }
 
-const DEFAULT: Persisted = {
+export const DEFAULT: Persisted = {
   handle: "",
   friends: [],
   manual: {},
   starred: {},
   revCount: {},
   notes: {},
-  settings: { theme: "dark", hideTags: false, hideRatings: false, goal: null },
+  settings: { theme: "dark", hideTags: true, hideRatings: false, goal: null, dailyGoal: 2 },
   sync: null,
   friendSync: {},
   mock: null,
   mockHistory: [],
+  timer: null,
+  solveTimes: {},
+  feel: {},
+  badges: {},
+  badgesSeeded: false,
+  v: 2,
 };
 
 function load(): Persisted {
@@ -57,7 +85,11 @@ function load(): Persisted {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT;
     const p = JSON.parse(raw);
-    return { ...DEFAULT, ...p, settings: { ...DEFAULT.settings, ...(p.settings || {}) } };
+    const out: Persisted = { ...DEFAULT, ...p, settings: { ...DEFAULT.settings, ...(p.settings || {}) } };
+    // v2: topic tags are hidden by default (spoiler-free). Applied once to existing users too.
+    if ((p.v ?? 1) < 2) out.settings.hideTags = true;
+    out.v = 2;
+    return out;
   } catch {
     return DEFAULT;
   }
@@ -69,11 +101,14 @@ interface Store extends Persisted {
   set: (patch: Partial<Persisted> | ((s: Persisted) => Partial<Persisted>)) => void;
   setSettings: (patch: Partial<Settings>) => void;
   status: (id: string) => Status;
+  solvedAt: (id: string) => number | null;
   toggleManual: (id: string) => void;
   toggleStar: (id: string) => void;
   markRevised: (id: string) => void;
   setNote: (id: string, text: string) => void;
-  sync: SyncData | null;
+  startTimer: (id: string, name: string, url: string) => void;
+  stopTimer: (record: boolean) => void;
+  setFeel: (id: string, f: Feel) => void;
   syncing: string | null;
   syncError: string | null;
   runSync: (handle?: string) => Promise<boolean>;
@@ -84,7 +119,10 @@ interface Store extends Persisted {
 }
 
 const Ctx = createContext<Store | null>(null);
-const REVISE_STEPS = [3, 7, 14, 30, 60]; // days
+export const REVISE_STEPS = [3, 7, 14, 30, 60]; // days
+
+export const fmtMin = (sec: number) =>
+  sec < 3600 ? `${Math.max(1, Math.round(sec / 60))} min` : `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load);
@@ -109,7 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((msg: string) => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t, { id, msg }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
   }, []);
 
   const solvedSet = state.sync?.solved;
@@ -122,6 +160,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return "todo";
     },
     [solvedSet, attemptedSet, state.manual]
+  );
+
+  const solvedAt = useCallback(
+    (id: string) => {
+      const a = solvedSet?.[id];
+      if (a !== undefined) return a * 1000;
+      return state.manual[id] ?? null;
+    },
+    [solvedSet, state.manual]
   );
 
   const friendIndex = useMemo(() => {
@@ -178,6 +225,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (s.handle && (!s.sync || Date.now() - s.sync.at > 10 * 60_000)) runSync();
   }, [runSync]);
 
+  // while a timer runs, look at your last few submissions every minute so an accepted one stops it on its own
+  const timerId = state.timer?.id;
+  useEffect(() => {
+    if (!timerId || !state.handle) return;
+    const check = async () => {
+      const t = stateRef.current.timer;
+      if (!t) return;
+      try {
+        const acs = await fetchRecentAC(stateRef.current.handle, 10);
+        const hit = acs.find((a) => a.id === t.id && a.t * 1000 >= t.start - 60_000);
+        if (!hit) return;
+        const sec = Math.max(1, Math.round((hit.t * 1000 - t.start) / 1000));
+        set((s) => (s.timer?.id === t.id ? { timer: null, solveTimes: { ...s.solveTimes, [t.id]: sec } } : {}));
+        toast(`Accepted in ${fmtMin(sec)}. Rate how it felt on the problem.`);
+        runSync();
+      } catch {
+        /* try again next minute */
+      }
+    };
+    const iv = setInterval(check, 60_000);
+    return () => clearInterval(iv);
+  }, [timerId, state.handle, set, toast, runSync]);
+
+  // the timed problem got accepted (sync) or marked solved: stop the clock and keep the time
+  useEffect(() => {
+    const t = state.timer;
+    if (!t) return;
+    const at = solvedAt(t.id);
+    if (at === null || at < t.start - 60_000) return; // solved before this timer began: a re-solve, stopped by hand
+    const sec = Math.max(1, Math.round((Math.min(at, Date.now()) - t.start) / 1000));
+    set((s) => ({ timer: null, solveTimes: { ...s.solveTimes, [t.id]: sec } }));
+    toast(`Solved in ${fmtMin(sec)}. Rate how it felt on the problem.`);
+  }, [state.timer, solvedAt, set, toast]);
+
   const rating = state.sync?.user.rating ?? null;
 
   // theme + accent = colour of the rank you're working towards
@@ -192,6 +273,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     set,
     setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
     status,
+    solvedAt,
     toggleManual: (id) =>
       set((s) => {
         const manual = { ...s.manual };
@@ -219,6 +301,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         else delete notes[id];
         return { notes };
       }),
+    startTimer: (id, name, url) => {
+      if (stateRef.current.timer?.id === id) return;
+      set({ timer: { id, name, url, start: Date.now() } });
+      toast(`Timer started for ${name}`);
+    },
+    stopTimer: (record) =>
+      set((s) => {
+        if (!s.timer) return {};
+        if (!record) return { timer: null };
+        const sec = Math.max(1, Math.round((Date.now() - s.timer.start) / 1000));
+        return { timer: null, solveTimes: { ...s.solveTimes, [s.timer.id]: sec } };
+      }),
+    setFeel: (id, f) =>
+      set((s) => {
+        const feel = { ...s.feel, [id]: f };
+        if (f === 3 && !s.starred[id]) return { feel, starred: { ...s.starred, [id]: Date.now() + REVISE_STEPS[0] * 86400_000 } };
+        return { feel };
+      }),
     syncing,
     syncError,
     runSync,
@@ -239,8 +339,8 @@ export function useStore() {
 
 export function exportProgress(): string {
   const s = load();
-  const { sync: _sync, friendSync: _f, ...rest } = s;
-  return JSON.stringify({ app: "yc-cp", version: 1, exportedAt: new Date().toISOString(), data: rest }, null, 2);
+  const { sync: _sync, friendSync: _f, timer: _t, ...rest } = s;
+  return JSON.stringify({ app: "yc-cp", version: 2, exportedAt: new Date().toISOString(), data: rest }, null, 2);
 }
 export function importProgress(text: string): boolean {
   try {

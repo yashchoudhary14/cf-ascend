@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow, type RowProblem } from "../components/ProblemRow";
-import { RatingChip, fmtDuration, useNow } from "../components/ui";
+import { RatingChip, fmtDuration, rk, useNow } from "../components/ui";
 import { fetchContests, fetchProblemset, fetchRecentAC, type CFContest, type CFProblem } from "../lib/cf";
 import { ALL_PROBLEM_IDS } from "../lib/data";
 import { cap, practiceLevel, weakTags } from "../lib/recommend";
 import { useStore, type MockProblem } from "../lib/store";
+import { performance } from "../lib/trainer";
 
 interface Universe {
   list: (CFProblem & { id: string; s: number; t: number; cname: string })[];
@@ -63,7 +64,9 @@ export function Practice() {
       <div className="page-head">
         <div>
           <h1>Practice</h1>
-          <p className="muted">Pull problems from all of Codeforces, or run a timed mock round that checks your submissions live.</p>
+          <p className="muted">
+            Run a timed mock round that checks your submissions live and estimates the rating you performed at, or pull problems from all of Codeforces.
+          </p>
         </div>
       </div>
       {st.mock && !st.mock.endedAt ? <MockRunning /> : <MockSetup u={u} />}
@@ -104,7 +107,7 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
         <h2>Smart pick</h2>
         <span className="small faint">{u ? `${pool.length.toLocaleString()} problems match` : ""}</span>
       </div>
-      <div className="row-flex" style={{ gap: 14, alignItems: "flex-end" }}>
+      <div className="fields">
         <div className="field">
           <label htmlFor="lo">Rating from</label>
           <input id="lo" className="input" type="number" step={100} min={800} max={3500} value={lo} onChange={(e) => setLo(+e.target.value)} style={{ width: 110 }} />
@@ -134,7 +137,7 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
             ))}
           </select>
         </div>
-        <label className="row-flex small" style={{ height: 40 }}>
+        <label className="row-flex small" style={{ height: 44, fontWeight: 500 }}>
           <input type="checkbox" checked={hideSolved} onChange={(e) => setHideSolved(e.target.checked)} /> Skip solved
         </label>
         <button className="btn primary" onClick={roll} disabled={!u || pool.length === 0}>
@@ -277,9 +280,10 @@ function MockRunning() {
     const m = mockRef.current;
     const solved = m.problems.filter((p) => p.solvedAt).length;
     const avg = Math.round(m.problems.reduce((a, p) => a + p.r, 0) / Math.max(1, m.problems.length));
+    const perf = performance(m.problems.map((p) => p.r), solved)?.value;
     st.set((s) => ({
       mock: { ...m, endedAt: Date.now() },
-      mockHistory: [{ at: Date.now(), solved, total: m.problems.length, durationMin: m.durationMin, avgRating: avg }, ...s.mockHistory].slice(0, 30),
+      mockHistory: [{ at: Date.now(), solved, total: m.problems.length, durationMin: m.durationMin, avgRating: avg, perf }, ...s.mockHistory].slice(0, 30),
     }));
   };
 
@@ -318,7 +322,7 @@ function MockRunning() {
                 {letters[k]}
               </span>
               {p.solvedAt ? (
-                <span className="small" style={{ color: "var(--accent)", fontWeight: 600 }}>
+                <span className="small" style={{ color: "var(--accent)" }}>
                   Solved at {fmtDuration((p.solvedAt - mock.startedAt) / 1000, true)}
                 </span>
               ) : (
@@ -332,7 +336,7 @@ function MockRunning() {
                 )
               )}
             </div>
-            <a href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+            <a href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer">
               {p.n}
             </a>
             <a className="btn sm" style={{ marginTop: "auto" }} href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer">
@@ -348,16 +352,35 @@ function MockRunning() {
 function MockHistory() {
   const st = useStore();
   const last = st.mock?.endedAt ? st.mock : null;
+  const solvedN = last ? last.problems.filter((p) => p.solvedAt).length : 0;
+  const perf = last ? performance(last.problems.map((p) => p.r), solvedN) : null;
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Past rounds</h2>
+        <h2>{last ? "Last round" : "Past rounds"}</h2>
         {last && (
           <button className="btn sm ghost" onClick={() => st.set({ mock: null })}>
             Clear last round
           </button>
         )}
       </div>
+      {last && perf && (
+        <div className="perf" style={{ ...rk(perf.value), marginBottom: 18 }}>
+          <div>
+            <div className="small muted">
+              Performance
+            </div>
+            <div className="num">
+              {perf.bound === "at least" ? "≥ " : perf.bound === "at most" ? "≤ " : ""}
+              {perf.value}
+            </div>
+          </div>
+          <p className="small muted" style={{ maxWidth: "52ch" }}>
+            {solvedN} of {last.problems.length} solved. That's how a contestant rated about {perf.value} would usually do on this set, using the same model Codeforces uses for problem ratings.
+            {st.rating ? (perf.value >= st.rating ? " Above your rating. Good sign." : " Below your rating this time. Upsolve the first one you missed.") : ""}
+          </p>
+        </div>
+      )}
       {last && (
         <div className="ptable" style={{ marginBottom: 16 }}>
           {last.problems.map((p) => (
@@ -365,11 +388,19 @@ function MockHistory() {
           ))}
         </div>
       )}
+      {last && st.mockHistory.length > 0 && <h3 style={{ margin: "8px 0 12px" }}>Past rounds</h3>}
       <div className="picks">
         {st.mockHistory.map((h) => (
           <div key={h.at} className="pick" style={{ gridTemplateColumns: "1fr auto auto" }}>
             <span>{new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
-            <span className="small muted">avg {h.avgRating} · {fmtDuration(h.durationMin * 60)}</span>
+            <span className="small muted">
+              avg {h.avgRating} · {fmtDuration(h.durationMin * 60)}
+              {h.perf ? (
+                <>
+                  {" "}· performed at <b style={{ ...rk(h.perf), color: "var(--rk)" }}>{h.perf}</b>
+                </>
+              ) : null}
+            </span>
             <span className="num">
               {h.solved}/{h.total}
             </span>

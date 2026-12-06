@@ -1,6 +1,6 @@
-# YC · Codeforces ladder
+# YC · Codeforces trainer
 
-A free Codeforces practice sheet for climbing from about 1100 to 2100, with live Codeforces sync.
+A free Codeforces trainer for climbing from about 1100 to 2100: ladders, live Codeforces sync, a solve timer, mock rounds, a roadmap and C++ templates. Nothing is locked.
 
 ## What's inside
 
@@ -12,7 +12,11 @@ A free Codeforces practice sheet for climbing from about 1100 to 2100, with live
 - **Dashboard**: rank progress, streak, activity heatmap, rating graph, and your topic mix compared with recent contests.
 - **Practice**: smart picks from all of Codeforces, plus timed mock rounds that detect your accepted submissions.
 - **Contests**: upcoming rounds with countdowns and calendar links, and an upsolve list for each round you've done.
-- **Revise**: spaced repetition for starred problems, and notes on every problem.
+- **Revise**: an upsolve queue of problems you tried and didn't get, spaced repetition for starred problems, and notes on every problem.
+- **Trainer**: problem of the day, a daily goal, a solve timer that stops itself when Codeforces sees your accept, "how did it feel" ratings, a performance rating for each mock round, and an estimate of when you'll hit your target rating.
+- **Roadmap** from 1200 to 2100 with mastery per sheet, and 26 badges.
+- **C++ templates**: 13 short, tested snippets (DSU, Fenwick, segment tree, Dijkstra, LCA, hashing and more).
+- **Sign-in and cloud sync** (optional): Google or email sign-in keeps progress in step across devices.
 - Editorial and YouTube video-solution links on every problem, spoiler-free mode (hide tags, hide ratings), friends' solves, backup export and import, light and dark themes.
 
 ## How problems are chosen
@@ -35,4 +39,18 @@ npm run data         # rebuild every sheet (changes the ladders)
 npm run data:fresh   # refresh only the Fresh sheet and the analysis
 ```
 
-Progress is stored in the browser's localStorage. Data comes from the public Codeforces API. Not affiliated with Codeforces.
+Progress is stored in the browser's localStorage, and in Firestore too when sign-in is on. Data comes from the public Codeforces API. Not affiliated with Codeforces.
+
+## Turn on sign-in and sync
+
+The app works without this. To let people sign in and keep their progress across devices, connect a free Firebase project (the Spark plan is enough):
+
+1. Go to [console.firebase.google.com](https://console.firebase.google.com), create a project, and add a **Web app** (no hosting needed).
+2. **Build > Authentication > Get started**, then under **Sign-in method** enable **Google** and **Email/Password**.
+3. In **Authentication > Settings > Authorized domains**, add the domain the site is served from (for GitHub Pages, `<your-username>.github.io`). `localhost` is there already.
+4. **Build > Firestore Database > Create database** (production mode, any region). Open its **Rules** tab, paste in [`firestore.rules`](firestore.rules) from this repo, and publish.
+5. In **Project settings > General > Your apps**, copy the web app's config object into [`src/firebase-config.ts`](src/firebase-config.ts) in place of `null`, then commit and push.
+
+The config isn't secret: Firebase web configs are meant to be public. The rules are what keep each person's progress private.
+
+Each person's progress is one Firestore document (`users/{uid}`). Codeforces data isn't stored: each device re-fetches it from the handle.

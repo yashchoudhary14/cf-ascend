@@ -1,26 +1,34 @@
+import { AccountChip, SignInDialog } from "./components/Account";
 import { Icon } from "./components/Icon";
+import { BadgeWatcher, TimerDock } from "./components/trainer";
 import { BrandMark, SyncPill, Toasts } from "./components/ui";
 import { useRoute } from "./lib/router";
 import { useStore } from "./lib/store";
+import { recentUpsolves } from "./lib/trainer";
 import { Contests } from "./pages/Contests";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
 import { Practice } from "./pages/Practice";
 import { Revise } from "./pages/Revise";
+import { Roadmap } from "./pages/Roadmap";
 import { Settings } from "./pages/Settings";
 import { SheetView } from "./pages/SheetView";
 import { Sheets } from "./pages/Sheets";
+import { Templates } from "./pages/Templates";
 
-const NAV = [
+export const NAV = [
   { path: "", label: "Home", icon: "home" },
   { path: "sheets", label: "Sheets", icon: "sheets" },
   { path: "practice", label: "Practice", icon: "target" },
   { path: "revise", label: "Revise", icon: "star" },
+  { path: "roadmap", label: "Roadmap", icon: "map" },
   { path: "contests", label: "Contests", icon: "calendar" },
   { path: "insights", label: "Insights", icon: "chart" },
+  { path: "templates", label: "Templates", icon: "code" },
   { path: "settings", label: "Settings", icon: "settings" },
 ];
 const TABS = ["", "sheets", "practice", "revise", "settings"];
+const MORE = ["roadmap", "contests", "insights", "templates", "settings"];
 
 export function App() {
   const route = useRoute();
@@ -28,6 +36,7 @@ export function App() {
   const top = route[0] ?? "";
   const active = top === "sheet" ? "sheets" : top;
   const due = Object.values(st.starred).filter((t) => t <= Date.now()).length;
+  const upsolve = recentUpsolves(st.sync).length; // tried in the last 30 days, not accepted yet
 
   let page;
   switch (top) {
@@ -43,11 +52,17 @@ export function App() {
     case "revise":
       page = <Revise />;
       break;
+    case "roadmap":
+      page = <Roadmap />;
+      break;
     case "contests":
       page = <Contests />;
       break;
     case "insights":
       page = <Insights />;
+      break;
+    case "templates":
+      page = <Templates />;
       break;
     case "settings":
       page = <Settings />;
@@ -56,41 +71,60 @@ export function App() {
       page = <Dashboard />;
   }
 
+  const themeBtn = (
+    <button
+      className="btn sm ghost icon-only"
+      onClick={() => st.setSettings({ theme: st.settings.theme === "dark" ? "light" : "dark" })}
+      aria-label={st.settings.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      title={st.settings.theme === "dark" ? "Light theme" : "Dark theme"}
+    >
+      <Icon name={st.settings.theme === "dark" ? "sun" : "moon"} size={17} />
+    </button>
+  );
+
   return (
     <div className="shell">
       <aside className="rail">
         <a className="brand" href="#/">
-          <BrandMark rating={st.rating} />
+          <BrandMark size={44} />
           <span className="brand-text">
             <span className="brand-name">YC</span>
-            <span className="brand-sub">Codeforces ladder</span>
+            <span className="brand-sub">Codeforces trainer</span>
           </span>
         </a>
         <nav className="nav" aria-label="Main">
-          {NAV.map((n) => (
-            <a key={n.path} href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined}>
-              <Icon name={n.icon} />
-              {n.label}
-              {n.path === "revise" && due > 0 && <span className="count due">{due}</span>}
-            </a>
+          {NAV.map((n, k) => (
+            <div key={n.path} style={{ display: "contents" }}>
+              {k === 5 && <div className="nav-sep" />}
+              <a href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined}>
+                <span className="nav-ico">
+                  <Icon name={n.icon} size={18} />
+                </span>
+                {n.label}
+                {n.path === "revise" && due + upsolve > 0 && (
+                  <span className="count" title={`${due} due for revision, ${upsolve} to upsolve`}>
+                    {due + upsolve}
+                  </span>
+                )}
+              </a>
+            </div>
           ))}
         </nav>
         <div className="rail-foot">
+          <AccountChip />
           <SyncPill />
-          <button
-            className="btn ghost sm"
-            style={{ justifyContent: "flex-start" }}
-            onClick={() => st.setSettings({ theme: st.settings.theme === "dark" ? "light" : "dark" })}
-          >
-            <Icon name={st.settings.theme === "dark" ? "sun" : "moon"} size={16} />
-            {st.settings.theme === "dark" ? "Light theme" : "Dark theme"}
-          </button>
+          <div className="row-flex" style={{ justifyContent: "space-between", padding: "0 4px" }}>
+            <span className="tiny faint">
+              Free forever. No locks.
+            </span>
+            {themeBtn}
+          </div>
         </div>
       </aside>
 
       <header className="topbar">
         <a className="brand" href="#/">
-          <BrandMark rating={st.rating} size={32} />
+          <BrandMark size={34} />
           <span className="brand-name">YC</span>
         </a>
         <div className="row-flex">
@@ -103,26 +137,30 @@ export function App() {
               <Icon name="sync" size={17} />
             </button>
           )}
-          <button
-            className="btn sm icon-only ghost"
-            onClick={() => st.setSettings({ theme: st.settings.theme === "dark" ? "light" : "dark" })}
-            aria-label="Switch theme"
-          >
-            <Icon name={st.settings.theme === "dark" ? "sun" : "moon"} size={17} />
-          </button>
+          {themeBtn}
         </div>
       </header>
 
       <main className="main">{page}</main>
 
       <nav className="tabbar" aria-label="Main">
-        {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
-          <a key={n.path} href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined}>
-            <Icon name={n.icon} size={20} />
-            {n.path === "settings" ? "More" : n.label}
-          </a>
-        ))}
+        {NAV.filter((n) => TABS.includes(n.path)).map((n) => {
+          const isMore = n.path === "settings";
+          const cur = isMore ? MORE.includes(active) : active === n.path;
+          return (
+            <a key={n.path} href={`#/${n.path}`} aria-current={cur ? "page" : undefined}>
+              <span className="nav-ico">
+                <Icon name={isMore ? "menu" : n.icon} size={19} />
+              </span>
+              {isMore ? "More" : n.label}
+              {n.path === "revise" && due + upsolve > 0 && <span className="count">{due + upsolve}</span>}
+            </a>
+          );
+        })}
       </nav>
+      <TimerDock />
+      <BadgeWatcher />
+      <SignInDialog />
       <Toasts />
     </div>
   );

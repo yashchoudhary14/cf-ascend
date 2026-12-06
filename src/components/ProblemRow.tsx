@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTESTS, editorialUrl, problemUrl, shortContest, videoUrl, type Problem } from "../lib/data";
-import { useStore } from "../lib/store";
+import { fmtMin, useStore, type Feel } from "../lib/store";
 import { Icon } from "./Icon";
 import { RatingChip } from "./ui";
 
 export type RowProblem = Problem & { id: string; cname?: string };
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
+const FEEL: Record<Feel, string> = { 1: "Easy", 2: "Fine", 3: "Hard" };
 
-export function ProblemRow({ p, n }: { p: RowProblem; n?: number }) {
+export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active?: boolean }) {
   const st = useStore();
   const status = st.status(p.id);
   const syncedSolved = st.sync?.solved[p.id] !== undefined;
@@ -16,37 +17,55 @@ export function ProblemRow({ p, n }: { p: RowProblem; n?: number }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [draft, setDraft] = useState(st.notes[p.id] ?? "");
   const [pop, setPop] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const starred = !!st.starred[p.id];
   const friends = st.friendSolved(p.id);
   const cname = p.cname ?? CONTESTS[p.c]?.n;
   const year = CONTESTS[p.c] ? new Date(CONTESTS[p.c].t * 1000).getFullYear() : null;
   const tagsHidden = st.settings.hideTags && !showTags;
+  const timing = st.timer?.id === p.id;
+  const time = st.solveTimes[p.id];
+  const feel = st.feel[p.id];
+  const at = st.solvedAt(p.id);
+  const askFeel = status === "solved" && !feel && (time !== undefined || (at !== null && Date.now() - at < 3 * 86400_000));
+  const url = problemUrl(p);
 
+  useEffect(() => {
+    if (active) rowRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [active]);
+
+  const celebrate = () => {
+    setPop(true);
+    setTimeout(() => setPop(false), 320);
+  };
   const onStatus = () => {
     if (syncedSolved) {
-      st.toast("Solved on Codeforces, so it stays checked");
+      st.toast("Accepted on Codeforces, so it stays checked");
       return;
     }
-    if (status !== "solved") {
-      setPop(true);
-      setTimeout(() => setPop(false), 400);
-    }
+    if (status !== "solved") celebrate();
     st.toggleManual(p.id);
   };
+  // celebrate a fresh accept that arrives from a sync too (not a first sync full of old solves)
+  const prev = useRef(status);
+  useEffect(() => {
+    if (prev.current !== "solved" && status === "solved" && at !== null && Date.now() - at < 3600_000) celebrate();
+    prev.current = status;
+  }, [status, at]);
 
   return (
-    <div className={`prow ${status}`}>
+    <div className={`prow ${status} ${active ? "kb" : ""}`} ref={rowRef} data-id={p.id}>
       <button
         className={`status ${status} ${pop ? "pop" : ""}`}
         onClick={onStatus}
         aria-label={status === "solved" ? "Mark as not solved" : "Mark as solved"}
-        title={status === "solved" ? (syncedSolved ? "Accepted on Codeforces" : "Marked solved") : status === "attempted" ? "Attempted, not accepted yet" : "Mark as solved"}
+        title={status === "solved" ? (syncedSolved ? "Accepted on Codeforces" : "Marked solved") : status === "attempted" ? "Tried, not accepted yet" : "Mark as solved"}
       >
-        <Icon name="check" size={14} />
+        <Icon name="check" size={16} />
       </button>
       <span className="idx">{n ?? ""}</span>
-      <div style={{ minWidth: 0 }}>
-        <a className="pname" href={problemUrl(p)} target="_blank" rel="noreferrer">
+      <div className="pbody" style={{ minWidth: 0 }}>
+        <a className="pname" href={url} target="_blank" rel="noreferrer">
           {p.n}
         </a>
         <div className="pmeta">
@@ -56,6 +75,29 @@ export function ProblemRow({ p, n }: { p: RowProblem; n?: number }) {
             {cname ? ` · ${shortContest(cname)}` : ""}
             {year ? ` · ${year}` : ""}
           </span>
+          {time !== undefined && (
+            <span className="time" title="Time from starting the timer to accepted">
+              <Icon name="timer" size={13} />
+              {fmtMin(time)}
+            </span>
+          )}
+          {feel && <span className={`felt ${feel === 3 ? "hard" : ""}`}>{FEEL[feel]}</span>}
+          {askFeel && (
+            <span className="feel">
+              How was it?
+              {([1, 2, 3] as Feel[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => {
+                    st.setFeel(p.id, f);
+                    if (f === 3 && !starred) st.toast("Saved for revision in 3 days");
+                  }}
+                >
+                  {FEEL[f]}
+                </button>
+              ))}
+            </span>
+          )}
           {p.tg.length > 0 &&
             (tagsHidden ? (
               <button className="reveal" onClick={() => setShowTags(true)}>
@@ -88,6 +130,15 @@ export function ProblemRow({ p, n }: { p: RowProblem; n?: number }) {
       </div>
       <RatingChip r={p.r} hidden={st.settings.hideRatings && status !== "solved"} />
       <div className="acts">
+        <button
+          className={`act ${timing ? "live" : ""}`}
+          onClick={() => (timing ? st.stopTimer(false) : st.startTimer(p.id, p.n, url))}
+          title={timing ? "Cancel the timer" : "Start the solve timer"}
+          aria-label={timing ? "Cancel the timer" : "Start the solve timer"}
+          aria-pressed={timing}
+        >
+          <Icon name="timer" size={17} />
+        </button>
         <a className="act" href={editorialUrl(p.c, cname)} target="_blank" rel="noreferrer" title="Find the editorial" aria-label="Editorial">
           <Icon name="book" size={17} />
         </a>

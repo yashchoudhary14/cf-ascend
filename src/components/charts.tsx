@@ -1,66 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SyncData } from "../lib/cf";
-import { RANKS, rankOf } from "../lib/data";
+import { RANKS, rankOf, sheetById } from "../lib/data";
 import type { TagRow } from "../lib/recommend";
 import { href } from "../lib/router";
+import type { Status } from "../lib/store";
 
-// ---------- the climb: where you are on the rank ladder ----------
-export function ClimbTrack({ rating, max, goal }: { rating: number; max?: number; goal: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>(900);
-  const lo = 800;
-  const hi = Math.max(2400, Math.ceil((Math.max(rating, goal, max ?? 0) + 200) / 100) * 100);
-  const pos = (v: number) => `${((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * 100}%`;
-  const near = (a: number, b: number) => (Math.abs(a - b) / (hi - lo)) * width < 76;
-  const bands = RANKS.map((r, k) => ({
-    key: r.key,
-    from: Math.max(lo, r.min),
-    to: Math.min(hi, RANKS[k + 1]?.min ?? hi),
-  })).filter((b) => b.to > b.from);
-  const cur = rankOf(rating);
-  const curIdx = RANKS.indexOf(cur);
-  const ticks: number[] = [];
-  for (const r of RANKS) {
-    if (r.min <= lo || r.min >= hi) continue;
-    if (ticks.length && ((r.min - ticks[ticks.length - 1]) / (hi - lo)) * width < 40) continue; // avoid overlapping labels
-    ticks.push(r.min);
-  }
+// ---------- the climb: ten steps, 1200 to 2100, each filled by how much of that ladder is solved ----------
+const LEVELS = [1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100];
+
+export function ClimbMap({ status, level }: { status: (id: string) => Status; level: number }) {
+  const cur = Math.max(0, LEVELS.indexOf(level));
   return (
-    <div className="climb-track" ref={ref} aria-label={`Rating ${rating} on the rank scale`}>
-      <div className="climb-bands">
-        {bands.map((b) => (
-          <span
-            key={b.key}
-            className={RANKS.findIndex((r) => r.key === b.key) <= curIdx ? "reached" : ""}
-            style={{ width: `${((b.to - b.from) / (hi - lo)) * 100}%`, background: `var(--rk-${b.key})` }}
-            title={RANKS.find((r) => r.key === b.key)?.name}
-          />
-        ))}
-      </div>
-      <div className="climb-ticks">
-        {ticks.map((t) => (
-          <span key={t} style={{ left: pos(t) }}>
-            {t}
-          </span>
-        ))}
-      </div>
-      {max && max > rating + 10 && (
-        <div className="climb-marker max" style={{ left: pos(max) }} title={`Max rating ${max}`}>
-          {/* drop the label when it would collide with the current or goal marker */}
-          <b style={{ visibility: near(max, rating) || (goal > rating && near(max, goal)) ? "hidden" : undefined }}>max {max}</b>
-          <i />
-        </div>
-      )}
-      {goal > rating && (
-        <div className="climb-marker goal" style={{ left: pos(goal) }}>
-          <b>{goal}</b>
-          <i />
-        </div>
-      )}
-      <div className="climb-marker" style={{ left: pos(rating) }}>
-        <b>{rating}</b>
-        <i />
-      </div>
-    </div>
+    <ol className="climb" aria-label="Rating ladders from 1200 to 2100">
+      {LEVELS.map((r, i) => {
+        const sh = sheetById(`r${r}`);
+        const total = sh?.problems.length ?? 0;
+        const done = sh ? sh.problems.filter((id) => status(id) === "solved").length : 0;
+        const pct = total ? done / total : 0;
+        const isCur = i === cur;
+        const style = {
+          "--rk": `var(--rk-${rankOf(r).key})`,
+          "--h": `${30 + i * 7.5}%`,
+          "--p": pct,
+        } as CSSProperties;
+        return (
+          <li key={r} className={`step${isCur ? " cur" : ""}${pct >= 1 ? " full" : ""}${pct === 0 && i > cur ? " ahead" : ""}`} style={style}>
+            <a href={href(`sheet/r${r}`)} aria-label={`${r} ladder, ${done} of ${total} solved${isCur ? ", your level" : ""}`} aria-current={isCur ? "step" : undefined}>
+              <span className="step-bar">
+                {isCur && <span className="step-you">You</span>}
+                <span className="step-col">
+                  <span className="step-fill" />
+                </span>
+              </span>
+              <span className="step-r">{r}</span>
+              <span className="step-n">
+                {done}/{total}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -166,11 +146,16 @@ export function RatingChart({ history }: { history: SyncData["history"] }) {
   }
   const years: number[] = [];
   for (let yr = new Date(t0 * 1000).getFullYear() + 1; yr <= new Date(t1 * 1000).getFullYear(); yr++) years.push(yr);
+  // keep year labels at least ~48px apart
+  const yearStep = Math.max(1, Math.ceil(years.length / Math.max(1, Math.floor((W - P.l - P.r) / 48))));
+  const shownYears = years.filter((_, k) => (years.length - 1 - k) % yearStep === 0);
+  // dots only when there is room for them; the latest round always gets one
+  const dots = history.length <= 60 ? history : history.slice(-1);
   return (
     <div className="chart-wrap" ref={ref}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Rating history">
         {bands.map((b) => (
-          <rect key={b.key} x={P.l} width={W - P.l - P.r} y={y(b.to)} height={y(b.from) - y(b.to)} fill={`var(--rk-${b.key})`} opacity={0.13} />
+          <rect key={b.key} x={P.l} width={W - P.l - P.r} y={y(b.to)} height={y(b.from) - y(b.to)} fill={`var(--rk-${b.key})`} opacity={0.06} />
         ))}
         {yTicks.map((v) => (
           <g key={v}>
@@ -180,7 +165,7 @@ export function RatingChart({ history }: { history: SyncData["history"] }) {
             </text>
           </g>
         ))}
-        {years.map((yr) => {
+        {shownYears.map((yr) => {
           const t = new Date(yr, 0, 1).getTime() / 1000;
           return (
             <text key={yr} x={x(t)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--text-3)">
@@ -188,9 +173,9 @@ export function RatingChart({ history }: { history: SyncData["history"] }) {
             </text>
           );
         })}
-        <path d={path} fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" />
-        {history.map((h) => (
-          <circle key={h.t} cx={x(h.t)} cy={y(h.r)} r={3.2} fill={`var(--rk-${rankOf(h.r).key})`} stroke="var(--surface)" strokeWidth={1.5}>
+        <path d={path} fill="none" stroke="var(--text-2)" strokeWidth={1.5} strokeLinejoin="round" />
+        {dots.map((h) => (
+          <circle key={h.t} cx={x(h.t)} cy={y(h.r)} r={3} fill={`var(--rk-${rankOf(h.r).key})`} stroke="var(--surface)" strokeWidth={1.5}>
             <title>{`${h.name}\nRank ${h.rank} · ${h.d >= 0 ? "+" : ""}${h.d} → ${h.r}`}</title>
           </circle>
         ))}

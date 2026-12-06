@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { rankOf, rankVar } from "../lib/data";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
@@ -14,32 +14,68 @@ export function RatingChip({ r, hidden }: { r: number; hidden?: boolean }) {
   );
 }
 
-export function Ring({ value, total, size = 112, label }: { value: number; total: number; size?: number; label?: string }) {
-  const pct = total ? value / total : 0;
-  const stroke = 9;
+export function Ring({
+  value,
+  total,
+  size = 112,
+  stroke = 6,
+  color = "var(--accent)",
+  label,
+  children,
+}: {
+  value: number;
+  total: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  label?: string;
+  children?: ReactNode;
+}) {
+  const pct = total ? Math.min(1, value / total) : 0;
   const rad = (size - stroke) / 2;
   const c = 2 * Math.PI * rad;
   return (
     <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="var(--line)" strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={rad}
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c * pct} ${c}`}
-          style={{ transition: "stroke-dasharray .6s ease" }}
-        />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />
+        {pct > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={rad}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${c * pct} ${c}`}
+            style={{ transition: "stroke-dasharray .7s cubic-bezier(.2,.8,.2,1)" }}
+          />
+        )}
       </svg>
       <div className="lbl">
-        <span className="num">{Math.round(pct * 100)}%</span>
-        <span className="tiny muted">{label ?? `${value}/${total}`}</span>
+        {children ?? (
+          <>
+            <span className="num">{Math.round(pct * 100)}%</span>
+            <span className="tiny faint">{label ?? `${value}/${total}`}</span>
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+// short labels for the sheet "glyph" bubbles
+const GLYPHS: Record<string, string> = {
+  greedy: "Gr", constructive: "Con", binsearch: "BS", prefix: "PS", twoptr: "2P", bits: "01", math: "Ma", numtheory: "NT",
+  combi: "nCr", dp: "DP", graphs: "BFS", trees: "Tr", dsu: "DSU", shortest: "SP", ds: "Seg", strings: "Str", games: "GT",
+  interactive: "?!", d2b: "B", d2c: "C", d2d: "D", d2e: "E", fresh: "New",
+};
+export function Glyph({ id, title }: { id: string; title?: string }) {
+  const g = GLYPHS[id] ?? (title ?? id).slice(0, 2);
+  return (
+    <span className={`glyph ${g.length > 2 ? "long" : ""}`} aria-hidden="true">
+      {g}
+    </span>
   );
 }
 
@@ -126,47 +162,21 @@ export function fmtDuration(sec: number, withSeconds = false) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-// ---------- logo: a YC monogram ----------
-// C = a rating gauge made of the seven Codeforces rank colours, climbing from grey to red.
-// Y = a small binary tree whose top node reaches into the gap at the top of the gauge.
-// Given a rating, only the ranks you've reached light up and the tip node shows your next rank.
-const LOGO_RANKS = ["#a7adc2", "#5fd36b", "#2fd4c5", "#8095ff", "#c98bff", "#ffb347", "#ff4d6a"];
-const LOGO_TILE = "#121729";
-const lp = (r: number, a: number) => [+(24 + r * Math.cos((a * Math.PI) / 180)).toFixed(2), +(24 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)];
-const LOGO_ARCS = (() => {
-  const r = 14.5, start = 50, end = 300, gap = 5, seg = (end - start) / LOGO_RANKS.length;
-  return LOGO_RANKS.map((color, i) => {
-    const a0 = start + i * seg + (i ? gap / 2 : 0);
-    const a1 = start + (i + 1) * seg - (i < LOGO_RANKS.length - 1 ? gap / 2 : 0);
-    const [x0, y0] = lp(r, a0), [x1, y1] = lp(r, a1);
-    return { color, d: `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}` };
-  });
-})();
-const LOGO_START = lp(14.5, 50), LOGO_END = lp(14.5, 300), LOGO_TIP = lp(10.2, -38);
-const rankSlot = (rating: number) => (rating >= 2400 ? 6 : rating >= 2100 ? 5 : rating >= 1900 ? 4 : rating >= 1600 ? 3 : rating >= 1400 ? 2 : rating >= 1200 ? 1 : 0);
+// ---------- logo: a geometric YC monogram ----------
+// Y and C drawn as strokes on a tile that inverts with the theme. The dot in the C's opening is
+// Codeforces "accepted" green, the one bit of colour.
+export const LOGO_Y = "M6.9 9.5 10.4 14.5 13.9 9.5M10.4 14.5V22.5";
+export const LOGO_C = "M25.08 11.62A6.2 6.2 0 1 0 25.08 20.38";
 
-export function BrandMark({ size = 36, rating }: { size?: number; rating?: number | null }) {
-  const reached = rating == null ? 6 : rankSlot(rating);
-  const tip = rating == null ? LOGO_RANKS[6] : LOGO_RANKS[Math.min(6, reached + 1)];
-  const label = rating == null ? "YC" : `YC logo: ${reached + 1} of 7 ranks reached`;
+export function BrandMark({ size = 28 }: { size?: number }) {
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={label}>
-      <title>{label}</title>
-      <rect x="1" y="1" width="46" height="46" rx="13" fill={LOGO_TILE} stroke="#2c3556" strokeWidth="1" />
-      <g className="logo-ring">
-        {LOGO_ARCS.map((a, i) => (
-          // grouped so a dimmed segment and its round end cap fade as one shape
-          <g key={i} opacity={i <= reached ? 1 : 0.32} style={{ animationDelay: `${i * 70}ms` }}>
-            <path d={a.d} stroke={a.color} strokeWidth="4.6" fill="none" />
-            {i === 0 && <circle cx={LOGO_START[0]} cy={LOGO_START[1]} r="2.3" fill={a.color} />}
-            {i === LOGO_ARCS.length - 1 && <circle cx={LOGO_END[0]} cy={LOGO_END[1]} r="2.3" fill={a.color} />}
-          </g>
-        ))}
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="YC">
+      <rect width="32" height="32" rx="8" fill="var(--ink)" />
+      <g fill="none" stroke="var(--ink-text)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d={LOGO_Y} />
+        <path d={LOGO_C} />
       </g>
-      <path d={`M24 33.2L24 25L18.4 17.2M24 25L${LOGO_TIP[0]} ${LOGO_TIP[1]}`} stroke="#eef1fb" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <circle cx="24" cy="33.2" r="2.7" fill="#eef1fb" />
-      <circle cx="18.4" cy="17.2" r="2.7" fill="#eef1fb" />
-      <circle className="logo-tip" cx={LOGO_TIP[0]} cy={LOGO_TIP[1]} r="3.1" fill={tip} stroke={LOGO_TILE} strokeWidth="1.2" />
+      <circle cx="24.4" cy="16" r="1.7" fill="var(--ok)" />
     </svg>
   );
 }

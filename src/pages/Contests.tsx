@@ -49,7 +49,7 @@ export function Contests() {
           return (
             <div className="contest" key={c.id} style={{ gridTemplateColumns: "1fr auto auto" }}>
               <div style={{ minWidth: 0 }}>
-                <a href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+                <a href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" className="contest-name">
                   {c.name}
                 </a>
                 <div className="when">
@@ -121,14 +121,14 @@ function ContestUpsolve({ h }: { h: { id: number; name: string; rank: number; d:
     <div className="contest" style={{ gridTemplateColumns: "1fr", gap: 10 }}>
       <div className="row-flex" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
         <div style={{ minWidth: 0 }}>
-          <span style={{ fontWeight: 600 }}>{h.name}</span>
+          <span className="contest-name">{h.name}</span>
           <div className="when">
             {new Date(h.t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · rank {h.rank} ·{" "}
             <span className={h.d >= 0 ? "delta-up" : "delta-down"}>
               {h.d >= 0 ? "+" : ""}
               {h.d}
             </span>{" "}
-            → <span style={{ ...rk(h.r), color: "var(--rk)", fontWeight: 700 }}>{h.r}</span>
+            → <span style={{ ...rk(h.r), color: "var(--rk)", fontWeight: 500 }}>{h.r}</span>
           </div>
         </div>
         <button className="btn sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>

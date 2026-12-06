@@ -1,21 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow } from "../components/ProblemRow";
-import { Ring } from "../components/ui";
-import { CONTESTS, PROBLEMS, sheetById } from "../lib/data";
+import { Glyph, Ring, rk } from "../components/ui";
+import { CONTESTS, PROBLEMS, editorialUrl, problemUrl, sheetById } from "../lib/data";
 import { RESOURCES } from "../lib/resources";
 import { href } from "../lib/router";
 import { useStore, type Status } from "../lib/store";
+import { mastery } from "../lib/trainer";
 
 type Filter = "all" | Status | "starred";
 type Sort = "order" | "rating" | "newest" | "popular";
 
 const TIPS: Record<string, string> = {
-  ladder: "Give each problem 30–45 minutes of real effort before opening the editorial. If you read it, re-solve from scratch the next day.",
+  ladder: "Give each problem 30 to 45 minutes of real effort before opening the editorial. If you read it, re-solve from scratch the next day.",
   div2: "These are real contest slots. Time yourself: a Div 2 C should take under 40 minutes once you're ready for it.",
   topics: "Read one of the resources first if the topic is new, then go top to bottom. Ratings rise as you go.",
   fresh: "These are from the last six months, so they reflect what setters are writing right now.",
 };
+
+const KEYS: [string, string][] = [
+  ["j / k", "Next / previous problem"],
+  ["o", "Open on Codeforces"],
+  ["x", "Mark solved"],
+  ["t", "Start or cancel the timer"],
+  ["s", "Save for revision"],
+  ["e", "Find the editorial"],
+  ["/", "Search"],
+  ["?", "Show or hide this list"],
+];
 
 export function SheetView({ id }: { id: string }) {
   const st = useStore();
@@ -24,18 +36,9 @@ export function SheetView({ id }: { id: string }) {
   const [sort, setSort] = useState<Sort>("order");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState<string | null>(null);
+  const [cursor, setCursor] = useState(-1);
+  const [showKeys, setShowKeys] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
-        e.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const rows = useMemo(() => {
     if (!sheet) return [];
@@ -50,6 +53,47 @@ export function SheetView({ id }: { id: string }) {
     if (sort === "popular") list = [...list].sort((a, b) => b.s - a.s);
     return list;
   }, [sheet, q, tag, filter, sort, st]);
+
+  // keyboard: work through a sheet without the mouse
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const curRef = useRef(cursor);
+  curRef.current = cursor;
+  const stRef = useRef(st);
+  stRef.current = st;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tagName = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const list = rowsRef.current;
+      const s = stRef.current;
+      const cur = list[curRef.current];
+      const k = e.key;
+      if (k === "/") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (k === "?") setShowKeys((v) => !v);
+      else if (k === "Escape") setShowKeys(false);
+      else if (k === "j") setCursor((c) => Math.min(list.length - 1, c + 1));
+      else if (k === "k") setCursor((c) => Math.max(0, c - 1));
+      else if (!cur) return;
+      else if (k === "o" || k === "Enter") window.open(problemUrl(cur), "_blank", "noopener");
+      else if (k === "e") window.open(editorialUrl(cur.c, CONTESTS[cur.c]?.n), "_blank", "noopener");
+      else if (k === "s") {
+        s.toggleStar(cur.id);
+        s.toast(s.starred[cur.id] ? "Removed from revision" : "Added to revision, due in 3 days");
+      } else if (k === "t") {
+        if (s.timer?.id === cur.id) s.stopTimer(false);
+        else s.startTimer(cur.id, cur.n, problemUrl(cur));
+      } else if (k === "x") {
+        if (s.sync?.solved[cur.id] !== undefined) s.toast("Accepted on Codeforces, so it stays checked");
+        else s.toggleManual(cur.id);
+      } else return;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => setCursor(-1), [id, filter, q, tag, sort]);
 
   if (!sheet) {
     return (
@@ -74,6 +118,8 @@ export function SheetView({ id }: { id: string }) {
   const resources = RESOURCES[sheet.id];
   const nextOpen = sheet.problems.find((pid) => st.status(pid) !== "solved");
   const isLadder = sheet.section.id === "ladder";
+  const avg = Math.round(sheet.problems.reduce((a, pid) => a + PROBLEMS[pid].r, 0) / total);
+  const m = mastery(counts.solved / total);
 
   return (
     <div className="page">
@@ -83,29 +129,36 @@ export function SheetView({ id }: { id: string }) {
         <span>{sheet.section.title}</span>
       </div>
 
-      <div className="sheet-hero">
-        <div>
-          <h1 style={isLadder ? { fontSize: 44, fontVariationSettings: '"wdth" 125', color: `var(--rk-${rankKey(Number(sheet.title))})` } : undefined}>
-            {isLadder ? `${sheet.title} ladder` : sheet.title}
-          </h1>
-          <p className="muted" style={{ marginTop: 8, maxWidth: "68ch" }}>
+      <div className="sheet-hero" style={rk(isLadder ? Number(sheet.title) : avg)}>
+        <div style={{ minWidth: 0 }}>
+          <div className="row-flex" style={{ gap: 14, flexWrap: "nowrap" }}>
+            {!isLadder && <Glyph id={sheet.id} title={sheet.title} />}
+            <h1 className={isLadder ? "lv" : undefined}>{isLadder ? `${sheet.title} ladder` : sheet.title}</h1>
+          </div>
+          <p className="muted" style={{ marginTop: 10, maxWidth: "66ch" }}>
             {sheet.subtitle}. {TIPS[sheet.section.id]}
           </p>
-          {nextOpen && (
-            <div className="row-flex" style={{ marginTop: 16 }}>
-              <a className="btn primary" href={`https://codeforces.com/problemset/problem/${PROBLEMS[nextOpen].c}/${PROBLEMS[nextOpen].i}`} target="_blank" rel="noreferrer">
-                {counts.solved === 0 ? "Start with" : "Continue with"} {PROBLEMS[nextOpen].n}
-              </a>
-            </div>
-          )}
+          <div className="row-flex" style={{ marginTop: 16 }}>
+            {nextOpen && (
+              <>
+                <a className="btn primary" href={problemUrl(PROBLEMS[nextOpen])} target="_blank" rel="noreferrer">
+                  {counts.solved === 0 ? "Start with" : "Continue with"} {PROBLEMS[nextOpen].n}
+                </a>
+                <button className="btn" onClick={() => st.startTimer(nextOpen, PROBLEMS[nextOpen].n, problemUrl(PROBLEMS[nextOpen]))} disabled={st.timer?.id === nextOpen}>
+                  <Icon name="timer" size={16} /> {st.timer?.id === nextOpen ? "Timing" : "Time it"}
+                </button>
+              </>
+            )}
+            <span className="chip">{m.label}</span>
+          </div>
         </div>
-        <Ring value={counts.solved} total={total} />
+        <Ring value={counts.solved} total={total} size={120} color={isLadder ? "var(--rk)" : "var(--accent)"} />
       </div>
 
       {resources && (
         <section className="panel" style={{ padding: 16 }}>
           <div className="learn">
-            <span className="small" style={{ fontWeight: 600, marginRight: 4 }}>
+            <span className="small" style={{ fontWeight: 500, marginRight: 4 }}>
               Learn it first
             </span>
             {resources.map((r) => (
@@ -121,7 +174,7 @@ export function SheetView({ id }: { id: string }) {
       <div className="toolbar">
         <div className="search">
           <Icon name="search" size={16} />
-          <input ref={searchRef} className="input" placeholder="Search this sheet  ( / )" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
+          <input ref={searchRef} className="input" placeholder="Search this sheet" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
         </div>
         <div className="seg" role="group" aria-label="Filter by status">
           {(
@@ -140,7 +193,7 @@ export function SheetView({ id }: { id: string }) {
           ))}
         </div>
         <span className="spacer" />
-        <select className="input" style={{ height: 36, width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+        <select className="input" style={{ height: 40, width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
           <option value="order">Sheet order</option>
           <option value="rating">Rating, low to high</option>
           <option value="newest">Newest first</option>
@@ -149,11 +202,14 @@ export function SheetView({ id }: { id: string }) {
         <button
           className={`btn sm ${st.settings.hideTags ? "" : "ghost"}`}
           onClick={() => st.setSettings({ hideTags: !st.settings.hideTags })}
-          title="Hide topic tags so they don't spoil the approach"
-          aria-pressed={st.settings.hideTags}
+          title="Topic tags give away the approach"
+          aria-pressed={!st.settings.hideTags}
         >
           <Icon name={st.settings.hideTags ? "eyeoff" : "eye"} size={15} />
-          {st.settings.hideTags ? "Tags hidden" : "Hide tags"}
+          {st.settings.hideTags ? "Tags hidden" : "Tags shown"}
+        </button>
+        <button className="btn sm ghost icon-only" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <Icon name="keyboard" size={17} />
         </button>
       </div>
 
@@ -161,7 +217,7 @@ export function SheetView({ id }: { id: string }) {
         <div className="row-flex" aria-label="Filter by tag">
           {topTags.map(([t, n]) => (
             <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t}>
-              {t} <span className="faint" style={{ marginLeft: 5 }}>{n}</span>
+              {t} <span style={{ opacity: 0.6 }}>{n}</span>
             </button>
           ))}
         </div>
@@ -173,15 +229,37 @@ export function SheetView({ id }: { id: string }) {
         </div>
       ) : (
         <div className="ptable">
-          {rows.map((p) => (
-            <ProblemRow key={p.id} p={p} n={p.n0} />
+          {rows.map((p, k) => (
+            <ProblemRow key={p.id} p={p} n={p.n0} active={k === cursor} />
           ))}
+        </div>
+      )}
+
+      {showKeys && (
+        <div className="keys-pop" role="dialog" aria-label="Keyboard shortcuts">
+          <div className="row-flex" style={{ justifyContent: "space-between" }}>
+            <h3>Keyboard shortcuts</h3>
+            <button className="btn sm ghost icon-only" onClick={() => setShowKeys(false)} aria-label="Close">
+              <Icon name="x" size={15} />
+            </button>
+          </div>
+          <dl>
+            {KEYS.map(([k, d]) => (
+              <div key={k} style={{ display: "contents" }}>
+                <dt>
+                  {k.split(" / ").map((x, i) => (
+                    <span key={x}>
+                      {i > 0 && " "}
+                      <span className="kbd">{x}</span>
+                    </span>
+                  ))}
+                </dt>
+                <dd>{d}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
     </div>
   );
-}
-
-function rankKey(r: number) {
-  return r >= 2100 ? "master" : r >= 1900 ? "cm" : r >= 1600 ? "expert" : r >= 1400 ? "specialist" : r >= 1200 ? "pupil" : "newbie";
 }

@@ -29,6 +29,12 @@ const PATHS: Record<string, string> = {
   refresh: "M4 4v6h6M20 20v-6h-6M5.5 15a7.5 7.5 0 0 0 13 2.5M18.5 9a7.5 7.5 0 0 0-13-2.5",
   menu: "M4 6h16M4 12h16M4 18h16",
   trophy: "M8 21h8m-4-4v4m-5-17h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4",
+  map: "M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5m6-11V20",
+  code: "m8.5 7-5 5 5 5m7-10 5 5-5 5",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  stop: "M7 7h10v10H7z",
+  keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+  sparkle: "M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z",
 };
 
 export function Icon({ name, size = 18, fill = false, className = "" }: { name: keyof typeof PATHS | string; size?: number; fill?: boolean; className?: string }) {

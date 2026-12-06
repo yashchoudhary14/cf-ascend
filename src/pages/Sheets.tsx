@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
-import { Bar, rk } from "../components/ui";
+import { Bar, Glyph, rk } from "../components/ui";
 import { PROBLEMS, SECTIONS, type Sheet } from "../lib/data";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
+import { mastery } from "../lib/trainer";
 
 export function Sheets() {
   const st = useStore();
@@ -73,19 +74,40 @@ function SheetCard({ sheet, ladder }: { sheet: Sheet; ladder: boolean }) {
   const done = sheet.problems.filter((id) => st.status(id) === "solved").length;
   const tried = sheet.problems.filter((id) => st.status(id) === "attempted").length;
   const total = sheet.problems.length;
-  const r = ladder ? Number(sheet.title) : 0;
   const avg = Math.round(sheet.problems.reduce((a, id) => a + PROBLEMS[id].r, 0) / total);
+  const m = mastery(done / total);
+  if (ladder) {
+    return (
+      <a href={href(`sheet/${sheet.id}`)} className={`sheet-card ladder-card ${done === total ? "done" : ""}`} style={rk(Number(sheet.title))}>
+        <span className="lv">{sheet.title}</span>
+        <span className="st">{total} problems</span>
+        <div className="foot">
+          <div className="row">
+            <span>{done}/{total}</span>
+            <span>{Math.round((done / total) * 100)}%</span>
+          </div>
+          <Bar value={done} total={total} thin />
+        </div>
+      </a>
+    );
+  }
   return (
-    <a href={href(`sheet/${sheet.id}`)} className={`sheet-card ${ladder ? "ladder-card" : ""} ${done === total ? "done" : ""}`} style={rk(ladder ? r : avg)}>
-      {!ladder && <span className="lvl" title={`Average rating ${avg}`} />}
-      <span className="t">{sheet.title}</span>
-      <span className="st">{ladder ? `${total} problems` : sheet.subtitle}</span>
+    <a href={href(`sheet/${sheet.id}`)} className={`sheet-card ${done === total ? "done" : ""}`} style={rk(avg)}>
+      <div className="top">
+        <Glyph id={sheet.id} title={sheet.title} />
+        <div style={{ minWidth: 0 }}>
+          <div className="t">{sheet.title.replace(" (bridge)", "")}</div>
+          <div className="st">avg rating {avg}</div>
+        </div>
+      </div>
+      <span className="st">{sheet.subtitle}</span>
       <div className="foot">
         <div className="row">
           <span>
-            {done}/{total}{tried ? ` · ${tried} tried` : " solved"}
+            {done}/{total}
+            {tried ? ` · ${tried} tried` : ""}
           </span>
-          <span>{done === 0 ? "Start" : done === total ? "Done" : "Continue"}</span>
+          <span className={`mastery t${m.tier}`}>{m.label}</span>
         </div>
         <Bar value={done} total={total} />
       </div>

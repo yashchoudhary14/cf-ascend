@@ -83,6 +83,7 @@ export interface SyncData {
   user: CFUser;
   solved: Record<string, number>; // problem id -> first AC (unix s)
   attempted: string[]; // tried, never accepted
+  tried?: Record<string, { n: string; r?: number; t: number }>; // name, rating and last try of those problems
   days: Record<string, number>; // YYYY-MM-DD -> submissions that day (last ~400 days)
   acDays: Record<string, number>; // YYYY-MM-DD -> new problems solved that day
   tagStats: Record<string, { n: number; sum: number }>; // solved count & rating sum per tag (rated problems)
@@ -107,7 +108,7 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
   );
 
   const solved: Record<string, number> = {};
-  const tried = new Set<string>();
+  const tried = new Map<string, { n: string; r?: number; t: number }>();
   const days: Record<string, number> = {};
   const acDays: Record<string, number> = {};
   const tagStats: Record<string, { n: number; sum: number }> = {};
@@ -143,10 +144,12 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
         }
       }
     } else {
-      tried.add(id);
+      tried.set(id, { n: s.problem.name, r: s.problem.rating, t: s.creationTimeSeconds });
     }
   }
-  const attempted = [...tried].filter((id) => solved[id] === undefined);
+  const attempted = [...tried.keys()].filter((id) => solved[id] === undefined);
+  const triedInfo: NonNullable<SyncData["tried"]> = {};
+  for (const id of attempted) triedInfo[id] = tried.get(id)!;
   const history = changes.map((ch) => ({
     t: ch.ratingUpdateTimeSeconds,
     r: ch.newRating,
@@ -156,7 +159,7 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
     id: ch.contestId,
   }));
 
-  return { at: Date.now(), user, solved, attempted, days, acDays, tagStats, ratingDist, history, totalSubs: subs.length };
+  return { at: Date.now(), user, solved, attempted, tried: triedInfo, days, acDays, tagStats, ratingDist, history, totalSubs: subs.length };
 }
 
 /** Lightweight solved-set fetch for friends. */

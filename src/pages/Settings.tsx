@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { AccountSettings } from "../components/Account";
 import { Icon } from "../components/Icon";
 import { Toggle, ago } from "../components/ui";
 import { GENERAL_RESOURCES } from "../lib/resources";
@@ -10,6 +11,7 @@ export function Settings() {
   const [handle, setHandle] = useState(st.handle);
   const [friend, setFriend] = useState("");
   const [goal, setGoal] = useState(st.settings.goal?.toString() ?? "");
+  const [daily, setDaily] = useState(String(st.settings.dailyGoal ?? 2));
   const fileRef = useRef<HTMLInputElement>(null);
 
   const download = () => {
@@ -23,17 +25,26 @@ export function Settings() {
 
   return (
     <div className="page" style={{ maxWidth: 820 }}>
+      <div className="more-grid">
+        {[
+          ["roadmap", "Roadmap", "map"],
+          ["contests", "Contests", "calendar"],
+          ["insights", "Insights", "chart"],
+          ["templates", "Templates", "code"],
+        ].map(([p, label, icon]) => (
+          <a key={p} href={href(p)}>
+            <span className="nav-ico">
+              <Icon name={icon} size={18} />
+            </span>
+            {label}
+          </a>
+        ))}
+      </div>
       <div className="page-head">
         <h1>Settings</h1>
-        <div className="row-flex">
-          <a className="btn sm ghost" href={href("contests")}>
-            <Icon name="calendar" size={15} /> Contests
-          </a>
-          <a className="btn sm ghost" href={href("insights")}>
-            <Icon name="chart" size={15} /> Insights
-          </a>
-        </div>
       </div>
+
+      <AccountSettings />
 
       <section className="panel">
         <div className="panel-head">
@@ -76,7 +87,7 @@ export function Settings() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Goal</h2>
+          <h2>Goals</h2>
         </div>
         <form
           className="field"
@@ -93,6 +104,24 @@ export function Settings() {
             <button className="btn">Save goal</button>
           </div>
           <span className="help">Leave empty to aim for your next rank. The accent colour follows the rank you're aiming for.</span>
+        </form>
+        <form
+          className="field"
+          style={{ marginTop: 18 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = Math.max(1, Math.min(20, parseInt(daily, 10) || 2));
+            setDaily(String(d));
+            st.setSettings({ dailyGoal: d });
+            st.toast(`Daily goal set to ${d}`);
+          }}
+        >
+          <label htmlFor="daily">Problems per day</label>
+          <div className="row-flex" style={{ flexWrap: "nowrap" }}>
+            <input id="daily" className="input" type="number" min={1} max={20} style={{ width: 160 }} value={daily} onChange={(e) => setDaily(e.target.value)} />
+            <button className="btn">Save daily goal</button>
+          </div>
+          <span className="help">Two a day is plenty if you give each one a real try. The Today card fills up as you solve.</span>
         </form>
       </section>
 
@@ -147,21 +176,21 @@ export function Settings() {
         </div>
         <div className="switch">
           <div>
-            <div style={{ fontWeight: 600 }}>Light theme</div>
+            <div className="switch-t">Light theme</div>
             <div className="small muted">Switch between dark and light.</div>
           </div>
           <Toggle on={st.settings.theme === "light"} onChange={(v) => st.setSettings({ theme: v ? "light" : "dark" })} label="Light theme" />
         </div>
         <div className="switch">
           <div>
-            <div style={{ fontWeight: 600 }}>Hide topic tags</div>
-            <div className="small muted">Tags give away the approach. Reveal them per problem when you're stuck.</div>
+            <div className="switch-t">Hide topic tags</div>
+            <div className="small muted">On by default. Tags give away the approach, so reveal them per problem when you're stuck.</div>
           </div>
           <Toggle on={st.settings.hideTags} onChange={(v) => st.setSettings({ hideTags: v })} label="Hide topic tags" />
         </div>
         <div className="switch">
           <div>
-            <div style={{ fontWeight: 600 }}>Hide ratings until solved</div>
+            <div className="switch-t">Hide ratings until solved</div>
             <div className="small muted">Go in without knowing how hard it's supposed to be, like in a real round.</div>
           </div>
           <Toggle on={st.settings.hideRatings} onChange={(v) => st.setSettings({ hideRatings: v })} label="Hide ratings until solved" />

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { TagBars } from "../components/charts";
 import { rk } from "../components/ui";
-import { ANALYSIS, DATA, SECTIONS, rankVar } from "../lib/data";
+import { ANALYSIS, DATA, PROBLEMS, SECTIONS, rankVar } from "../lib/data";
 import { practiceLevel, tagReport, weakTags } from "../lib/recommend";
-import { useStore } from "../lib/store";
+import { fmtMin, useStore } from "../lib/store";
 
 const KIND_LABEL: Record<string, string> = { div2: "Div 2", edu: "Educational", div3: "Div 3", div12: "Div 1 + 2" };
 const LO = 700, HI = 3100;
@@ -55,7 +55,7 @@ export function Insights() {
             {Object.entries(ANALYSIS.indexStats[kind] ?? {}).map(([L, q]) => (
               <tr key={L}>
                 <td className="num">{L}</td>
-                <td style={{ ...rk(q.med), color: "var(--rk)", fontWeight: 700 }}>
+                <td style={{ ...rk(q.med), color: "var(--rk)", fontWeight: 500 }}>
                   {q.p25 === q.p75 ? q.med : `${q.p25}–${q.p75}`}
                 </td>
                 <td>
@@ -130,6 +130,8 @@ export function Insights() {
         </section>
       )}
 
+      <Pace times={st.solveTimes} feel={st.feel} />
+
       <section className="panel">
         <div className="panel-head">
           <h2>How problems were chosen</h2>
@@ -184,5 +186,52 @@ function RatingSpread({ dist }: { dist: Record<string, number> }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function Pace({ times, feel }: { times: Record<string, number>; feel: Record<string, 1 | 2 | 3> }) {
+  const rows = new Map<number, { n: number; sum: number; hard: number }>();
+  for (const [id, sec] of Object.entries(times)) {
+    const r = PROBLEMS[id]?.r;
+    if (!r) continue;
+    const band = Math.floor(r / 100) * 100;
+    const x = rows.get(band) ?? { n: 0, sum: 0, hard: 0 };
+    x.n++;
+    x.sum += sec;
+    if (feel[id] === 3) x.hard++;
+    rows.set(band, x);
+  }
+  const list = [...rows.entries()].sort((a, b) => a[0] - b[0]);
+  const max = Math.max(1, ...list.map(([, x]) => x.sum / x.n));
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Your pace</h2>
+        <span className="small faint">
+          From the solve timer, sheet problems only
+        </span>
+      </div>
+      {list.length === 0 ? (
+        <p className="muted small">
+          Start the timer on a problem (the clock button on any row) and your average time per rating shows up here. In a real round a Div 2 C gets about 40 minutes.
+        </p>
+      ) : (
+        <div className="tagbars">
+          {list.map(([band, x]) => (
+            <div key={band} className="tagbar">
+              <span className="name" style={{ color: rankVar(band) }}>
+                {band}
+              </span>
+              <div className="track" title={`${x.n} timed, ${x.hard} felt hard`}>
+                <span className="you" style={{ width: `${((x.sum / x.n) / max) * 100}%`, background: rankVar(band) }} />
+              </div>
+              <span className="tiny muted" style={{ textAlign: "right" }}>
+                {fmtMin(x.sum / x.n)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
