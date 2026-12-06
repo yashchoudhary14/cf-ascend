@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow } from "../components/ProblemRow";
-import { Glyph, Ring, rk } from "../components/ui";
+import { Glyph, Ring, rk, sectionTitle } from "../components/ui";
 import { CONTESTS, PROBLEMS, editorialUrl, problemUrl, sheetById } from "../lib/data";
 import { RESOURCES } from "../lib/resources";
 import { href } from "../lib/router";
@@ -126,7 +126,7 @@ export function SheetView({ id }: { id: string }) {
       <div className="crumbs">
         <a href={href("sheets")}>Sheets</a>
         <Icon name="chevron" size={14} />
-        <span>{sheet.section.title}</span>
+        <span>{sectionTitle(sheet.section)}</span>
       </div>
 
       <div className="sheet-hero" style={rk(isLadder ? Number(sheet.title) : avg)}>
@@ -193,22 +193,23 @@ export function SheetView({ id }: { id: string }) {
           ))}
         </div>
         <span className="spacer" />
-        <select className="input" style={{ height: 40, width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+        <select className="input" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort problems">
           <option value="order">Sheet order</option>
           <option value="rating">Rating, low to high</option>
           <option value="newest">Newest first</option>
           <option value="popular">Most solved</option>
         </select>
+        {/* one fixed label; the pressed state says whether tags are on */}
         <button
-          className={`btn sm ${st.settings.hideTags ? "" : "ghost"}`}
+          className="btn"
           onClick={() => st.setSettings({ hideTags: !st.settings.hideTags })}
           title="Topic tags give away the approach"
           aria-pressed={!st.settings.hideTags}
         >
           <Icon name={st.settings.hideTags ? "eyeoff" : "eye"} size={15} />
-          {st.settings.hideTags ? "Tags hidden" : "Tags shown"}
+          Show tags
         </button>
-        <button className="btn sm ghost icon-only" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <button className="btn ghost icon-only kb-btn" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={showKeys}>
           <Icon name="keyboard" size={17} />
         </button>
       </div>

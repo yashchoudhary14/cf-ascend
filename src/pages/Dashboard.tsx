@@ -39,9 +39,9 @@ export function Dashboard() {
               {picks.map((pk) => {
                 const p = PROBLEMS[pk.id];
                 return (
-                  <div className="pick" key={pk.id}>
+                  <div className="pick up" key={pk.id}>
                     <RatingChip r={p.r} hidden={st.settings.hideRatings} />
-                    <div style={{ minWidth: 0 }}>
+                    <div className="pick-text" style={{ minWidth: 0 }}>
                       <a className="pick-name" href={problemUrl(p)} target="_blank" rel="noreferrer">
                         {p.n}
                       </a>
@@ -49,7 +49,7 @@ export function Dashboard() {
                         {pk.reason} · <a href={href(`sheet/${pk.sheet}`)}>{sheetById(pk.sheet)?.title}</a>
                       </span>
                     </div>
-                    <div className="row-flex" style={{ flexWrap: "nowrap" }}>
+                    <div className="row-flex pick-acts" style={{ flexWrap: "nowrap" }}>
                       <button
                         className={`act ${st.timer?.id === pk.id ? "live" : ""}`}
                         onClick={() => st.startTimer(pk.id, p.n, problemUrl(p))}
@@ -68,7 +68,7 @@ export function Dashboard() {
             </div>
           )}
         </section>
-        <section className="panel span-7">
+        <section className="panel span-7 activity">
           <div className="panel-head">
             <h2>Activity</h2>
             <span className="small faint">
@@ -166,6 +166,7 @@ function Hero() {
   const eta = ratingEta(sync.history, rating, goal);
   return (
     <section className="hero span-12" style={rk(rating)}>
+      <h1 className="sr-only">Home</h1>
       <div className="hero-top">
         <div>
           <div className="who">
@@ -297,18 +298,18 @@ function UpcomingContests() {
       <div className="panel-head">
         <h2>Upcoming contests</h2>
         <a className="link" href={href("contests")}>
-          All
+          All contests
         </a>
       </div>
       {err && <p className="muted small">Couldn't load contests from Codeforces. Refresh to try again.</p>}
       {!list && !err && <p className="faint small">Loading…</p>}
       {list?.length === 0 && <p className="muted small">No contests scheduled yet.</p>}
-      {list?.slice(0, 4).map((c) => {
+      {list?.slice(0, 3).map((c) => {
         const left = (c.startTimeSeconds ?? 0) - now / 1000;
         return (
-          <div className="contest" key={c.id}>
+          <div className="contest compact" key={c.id}>
             <div style={{ minWidth: 0 }}>
-              <a className="contest-name" href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer">
+              <a className="contest-name" href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" title={c.name}>
                 {shortContest(c.name)}
               </a>
               <div className="when">
@@ -337,7 +338,7 @@ function SlotStrip() {
             Div 2 problems by position, plus the newest rounds. Pair these with your ladder level.
           </p>
         </div>
-        <a className="small muted" href={href("sheets")}>
+        <a className="small muted link" href={href("sheets")}>
           All sheets
         </a>
       </header>

@@ -5,6 +5,15 @@ import { Icon } from "./Icon";
 
 export const rk = (rating: number | null | undefined) => ({ "--rk": rankVar(rating) }) as CSSProperties;
 
+// Section headings in sentence case like every other heading. The data keeps its own titles.
+const SECTION_TITLES: Record<string, string> = {
+  ladder: "Rating ladders",
+  div2: "Div 2 ladders",
+  topics: "Topic sheets",
+  fresh: "Fresh from contests",
+};
+export const sectionTitle = (s: { id: string; title: string }) => SECTION_TITLES[s.id] ?? s.title;
+
 export function RatingChip({ r, hidden }: { r: number; hidden?: boolean }) {
   if (hidden) return <span className="rating hidden" title="Rating hidden">····</span>;
   return (

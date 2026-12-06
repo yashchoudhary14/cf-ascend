@@ -84,6 +84,10 @@ export function App() {
 
   return (
     <div className="shell">
+      {/* a button, not an #anchor: the hash is the router */}
+      <button className="btn primary skip" onClick={() => document.querySelector<HTMLElement>("main")?.focus()}>
+        Skip to content
+      </button>
       <aside className="rail">
         <a className="brand" href="#/">
           <BrandMark size={44} />
@@ -115,7 +119,7 @@ export function App() {
           <SyncPill />
           <div className="row-flex" style={{ justifyContent: "space-between", padding: "0 4px" }}>
             <span className="tiny faint">
-              Free forever. No locks.
+              Free forever. Every sheet open.
             </span>
             {themeBtn}
           </div>
@@ -141,7 +145,9 @@ export function App() {
         </div>
       </header>
 
-      <main className="main">{page}</main>
+      <main className="main" tabIndex={-1}>
+        {page}
+      </main>
 
       <nav className="tabbar" aria-label="Main">
         {NAV.filter((n) => TABS.includes(n.path)).map((n) => {

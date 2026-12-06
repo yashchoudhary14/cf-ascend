@@ -60,8 +60,23 @@ export function Heatmap({ days }: { days: Record<string, number> }) {
   }
   const level = (n: number) => (n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4);
   const fill = ["", "28%", "50%", "75%", "100%"];
+  const stats: [number, string][] = [
+    [sumSince(days, 7), "this week"],
+    [sumSince(days, 30), "in 30 days"],
+    [sumSince(days, 365), "this year"],
+    [activeDays(days), "active days"],
+  ];
   return (
-    <div>
+    <div className="heat-wrap">
+      {/* totals up top, grid at the bottom: the panel is as tall as its neighbour */}
+      <dl className="heat-stats">
+        {stats.map(([n, label]) => (
+          <div key={label}>
+            <dt className="tiny faint">{label}</dt>
+            <dd className="num">{n}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="heat" role="img" aria-label="Problems solved per day over the last year" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
         {weeks.map((w, k) => (
           <div className="heat-col" key={k} style={k === 0 ? { justifyContent: "flex-end" } : undefined}>
@@ -80,9 +95,6 @@ export function Heatmap({ days }: { days: Record<string, number> }) {
         ))}
       </div>
       <div className="heat-legend">
-        <span style={{ marginRight: "auto" }}>
-          {sumSince(days, 7)} this week · {sumSince(days, 30)} in 30 days · {sumSince(days, 365)} this year · {activeDays(days)} active days
-        </span>
         Less
         {[0, 1, 2, 3, 4].map((l) => (
           <span
@@ -196,8 +208,9 @@ export function TagBars({ rows, weak }: { rows: TagRow[]; weak: Set<string> }) {
             <span className="you" style={{ width: `${(r.yourShare / scale) * 100}%` }} />
             <span className="meta" style={{ left: `${(r.metaShare / scale) * 100}%` }} />
           </div>
-          <span className="tiny muted" style={{ textAlign: "right" }}>
-            {r.yourShare.toFixed(0)}/{r.metaShare.toFixed(0)}%
+          {/* "34/56%" read like a fraction; spell out both shares */}
+          <span className="tiny muted" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+            {r.yourShare.toFixed(0)}% vs {r.metaShare.toFixed(0)}%
           </span>
         </div>
       ))}

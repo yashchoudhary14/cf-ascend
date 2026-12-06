@@ -24,7 +24,7 @@ export function Settings() {
   };
 
   return (
-    <div className="page" style={{ maxWidth: 820 }}>
+    <div className="page narrow">
       <div className="more-grid">
         {[
           ["roadmap", "Roadmap", "map"],
@@ -226,9 +226,10 @@ export function Settings() {
               e.target.value = "";
             }}
           />
+          {/* destructive action sits apart from export/import */}
           <button
             className="btn ghost"
-            style={{ color: "var(--danger)" }}
+            style={{ color: "var(--danger)", marginLeft: "auto" }}
             onClick={() => {
               if (!window.confirm("Delete all progress, notes and saved problems in this browser? This can't be undone.")) return;
               st.set({ manual: {}, starred: {}, revCount: {}, notes: {}, mock: null, mockHistory: [] });
