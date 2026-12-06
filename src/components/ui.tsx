@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { rankOf, rankVar } from "../lib/data";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
@@ -126,12 +126,24 @@ export function fmtDuration(sec: number, withSeconds = false) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function BrandMark() {
+export function BrandMark({ size = 30 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
+  const Y = "M14.5 13.5 22.5 24.5 37 8.5M22.5 24.5V32";
   return (
-    <span className="brand-mark" aria-hidden="true">
-      <i style={{ height: 8, background: "var(--rk-pupil)" }} />
-      <i style={{ height: 14, background: "var(--rk-specialist)" }} />
-      <i style={{ height: 22, background: "var(--rk-expert)" }} />
-    </span>
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="YC">
+      <defs>
+        <linearGradient id={`yc${id}`} x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#5fd36b" />
+          <stop offset=".38" stopColor="#2fd4c5" />
+          <stop offset=".7" stopColor="#8095ff" />
+          <stop offset="1" stopColor="#c98bff" />
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="46" height="46" rx="13" fill="#141a30" />
+      <path d="M33.4 13.6A14 14 0 1 0 33.4 34.4" fill="none" stroke={`url(#yc${id})`} strokeWidth="5.5" strokeLinecap="round" />
+      {/* knockout so the Y reads as passing over the C */}
+      <path d={Y} fill="none" stroke="#141a30" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={Y} fill="none" stroke="#f1f3fb" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

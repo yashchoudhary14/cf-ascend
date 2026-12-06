@@ -100,8 +100,7 @@ p { margin: 0; }
   padding: 22px 14px; background: var(--bg-2); border-right: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
-.brand-mark { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
-.brand-mark i { display: block; width: 6px; border-radius: 2px; }
+.brand-mark { display: block; flex: none; filter: drop-shadow(0 2px 6px rgba(10, 14, 30, .35)); }
 .brand-name { font-size: 21px; font-weight: 800; font-variation-settings: "wdth" 125; letter-spacing: -0.01em; }
 .nav a {
   display: flex; align-items: center; gap: 12px;
