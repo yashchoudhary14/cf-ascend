@@ -1,4 +1,4 @@
-# Ascend
+# YC · Codeforces ladder
 
 A free Codeforces practice sheet for climbing from about 1100 to 2100, with live Codeforces sync.
 

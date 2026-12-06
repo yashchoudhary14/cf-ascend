@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <defs>
-    <linearGradient id="c" x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#5fd36b"/>
-      <stop offset=".38" stop-color="#2fd4c5"/>
-      <stop offset=".7" stop-color="#8095ff"/>
-      <stop offset="1" stop-color="#c98bff"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="46" height="46" rx="13" fill="#141a30"/>
-  <path d="M33.4 13.6A14 14 0 1 0 33.4 34.4" fill="none" stroke="url(#c)" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M14.5 13.5 22.5 24.5 37 8.5M22.5 24.5V32" fill="none" stroke="#141a30" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14.5 13.5 22.5 24.5 37 8.5M22.5 24.5V32" fill="none" stroke="#f1f3fb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="1" y="1" width="46" height="46" rx="13" fill="#121729" stroke="#2c3556" stroke-width="1"/><path d="M33.32 35.11A14.5 14.5 0 0 1 25.71 38.4" stroke="#a7adc2" stroke-width="4.6" fill="none"/><path d="M24.45 38.49A14.5 14.5 0 0 1 16.99 36.69" stroke="#5fd36b" stroke-width="4.6" fill="none"/><path d="M15.91 36.03A14.5 14.5 0 0 1 10.9 30.21" stroke="#2fd4c5" stroke-width="4.6" fill="none"/><path d="M10.41 29.04A14.5 14.5 0 0 1 9.74 21.39" stroke="#8095ff" stroke-width="4.6" fill="none"/><path d="M10.02 20.16A14.5 14.5 0 0 1 13.94 13.56" stroke="#c98bff" stroke-width="4.6" fill="none"/><path d="M14.89 12.72A14.5 14.5 0 0 1 21.93 9.65" stroke="#ffb347" stroke-width="4.6" fill="none"/><path d="M23.19 9.52A14.5 14.5 0 0 1 31.25 11.44" stroke="#ff4d6a" stroke-width="4.6" fill="none"/><circle cx="33.32" cy="35.11" r="2.3" fill="#a7adc2"/><circle cx="31.25" cy="11.44" r="2.3" fill="#ff4d6a"/><path d="M24 33.2L24 25L18.4 17.2M24 25L32.04 17.72" stroke="#eef1fb" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="24" cy="33.2" r="2.7" fill="#eef1fb"/><circle cx="18.4" cy="17.2" r="2.7" fill="#eef1fb"/><circle cx="32.04" cy="17.72" r="3.1" fill="#ff4d6a" stroke="#121729" stroke-width="1.2"/></svg>

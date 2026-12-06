@@ -10,6 +10,7 @@ export function ClimbTrack({ rating, max, goal }: { rating: number; max?: number
   const lo = 800;
   const hi = Math.max(2400, Math.ceil((Math.max(rating, goal, max ?? 0) + 200) / 100) * 100);
   const pos = (v: number) => `${((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * 100}%`;
+  const near = (a: number, b: number) => (Math.abs(a - b) / (hi - lo)) * width < 76;
   const bands = RANKS.map((r, k) => ({
     key: r.key,
     from: Math.max(lo, r.min),
@@ -44,7 +45,8 @@ export function ClimbTrack({ rating, max, goal }: { rating: number; max?: number
       </div>
       {max && max > rating + 10 && (
         <div className="climb-marker max" style={{ left: pos(max) }} title={`Max rating ${max}`}>
-          <b>max {max}</b>
+          {/* drop the label when it would collide with the current or goal marker */}
+          <b style={{ visibility: near(max, rating) || (goal > rating && near(max, goal)) ? "hidden" : undefined }}>max {max}</b>
           <i />
         </div>
       )}

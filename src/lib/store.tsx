@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { CFError, fetchSolvedSet, syncUser, type SyncData } from "./cf";
 import { nextRank, rankOf } from "./data";
 
-const KEY = "ascend:v1";
+const KEY = "ascend:v1"; // storage key kept from the first release so saved progress survives
 
 export interface MockProblem {
   id: string;
@@ -240,12 +240,12 @@ export function useStore() {
 export function exportProgress(): string {
   const s = load();
   const { sync: _sync, friendSync: _f, ...rest } = s;
-  return JSON.stringify({ app: "ascend", version: 1, exportedAt: new Date().toISOString(), data: rest }, null, 2);
+  return JSON.stringify({ app: "yc-cp", version: 1, exportedAt: new Date().toISOString(), data: rest }, null, 2);
 }
 export function importProgress(text: string): boolean {
   try {
     const j = JSON.parse(text);
-    if (j.app !== "ascend" || !j.data) return false;
+    if ((j.app !== "yc-cp" && j.app !== "ascend") || !j.data) return false;
     const cur = load();
     localStorage.setItem(KEY, JSON.stringify({ ...cur, ...j.data }));
     return true;

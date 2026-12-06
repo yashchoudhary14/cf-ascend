@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { rankOf, rankVar } from "../lib/data";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
@@ -126,24 +126,47 @@ export function fmtDuration(sec: number, withSeconds = false) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function BrandMark({ size = 30 }: { size?: number }) {
-  const id = useId().replace(/:/g, "");
-  const Y = "M14.5 13.5 22.5 24.5 37 8.5M22.5 24.5V32";
+// ---------- logo: a YC monogram ----------
+// C = a rating gauge made of the seven Codeforces rank colours, climbing from grey to red.
+// Y = a small binary tree whose top node reaches into the gap at the top of the gauge.
+// Given a rating, only the ranks you've reached light up and the tip node shows your next rank.
+const LOGO_RANKS = ["#a7adc2", "#5fd36b", "#2fd4c5", "#8095ff", "#c98bff", "#ffb347", "#ff4d6a"];
+const LOGO_TILE = "#121729";
+const lp = (r: number, a: number) => [+(24 + r * Math.cos((a * Math.PI) / 180)).toFixed(2), +(24 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)];
+const LOGO_ARCS = (() => {
+  const r = 14.5, start = 50, end = 300, gap = 5, seg = (end - start) / LOGO_RANKS.length;
+  return LOGO_RANKS.map((color, i) => {
+    const a0 = start + i * seg + (i ? gap / 2 : 0);
+    const a1 = start + (i + 1) * seg - (i < LOGO_RANKS.length - 1 ? gap / 2 : 0);
+    const [x0, y0] = lp(r, a0), [x1, y1] = lp(r, a1);
+    return { color, d: `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}` };
+  });
+})();
+const LOGO_START = lp(14.5, 50), LOGO_END = lp(14.5, 300), LOGO_TIP = lp(10.2, -38);
+const rankSlot = (rating: number) => (rating >= 2400 ? 6 : rating >= 2100 ? 5 : rating >= 1900 ? 4 : rating >= 1600 ? 3 : rating >= 1400 ? 2 : rating >= 1200 ? 1 : 0);
+
+export function BrandMark({ size = 36, rating }: { size?: number; rating?: number | null }) {
+  const reached = rating == null ? 6 : rankSlot(rating);
+  const tip = rating == null ? LOGO_RANKS[6] : LOGO_RANKS[Math.min(6, reached + 1)];
+  const label = rating == null ? "YC" : `YC logo: ${reached + 1} of 7 ranks reached`;
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="YC">
-      <defs>
-        <linearGradient id={`yc${id}`} x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5fd36b" />
-          <stop offset=".38" stopColor="#2fd4c5" />
-          <stop offset=".7" stopColor="#8095ff" />
-          <stop offset="1" stopColor="#c98bff" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="46" height="46" rx="13" fill="#141a30" />
-      <path d="M33.4 13.6A14 14 0 1 0 33.4 34.4" fill="none" stroke={`url(#yc${id})`} strokeWidth="5.5" strokeLinecap="round" />
-      {/* knockout so the Y reads as passing over the C */}
-      <path d={Y} fill="none" stroke="#141a30" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={Y} fill="none" stroke="#f1f3fb" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" role="img" aria-label={label}>
+      <title>{label}</title>
+      <rect x="1" y="1" width="46" height="46" rx="13" fill={LOGO_TILE} stroke="#2c3556" strokeWidth="1" />
+      <g className="logo-ring">
+        {LOGO_ARCS.map((a, i) => (
+          // grouped so a dimmed segment and its round end cap fade as one shape
+          <g key={i} opacity={i <= reached ? 1 : 0.32} style={{ animationDelay: `${i * 70}ms` }}>
+            <path d={a.d} stroke={a.color} strokeWidth="4.6" fill="none" />
+            {i === 0 && <circle cx={LOGO_START[0]} cy={LOGO_START[1]} r="2.3" fill={a.color} />}
+            {i === LOGO_ARCS.length - 1 && <circle cx={LOGO_END[0]} cy={LOGO_END[1]} r="2.3" fill={a.color} />}
+          </g>
+        ))}
+      </g>
+      <path d={`M24 33.2L24 25L18.4 17.2M24 25L${LOGO_TIP[0]} ${LOGO_TIP[1]}`} stroke="#eef1fb" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <circle cx="24" cy="33.2" r="2.7" fill="#eef1fb" />
+      <circle cx="18.4" cy="17.2" r="2.7" fill="#eef1fb" />
+      <circle className="logo-tip" cx={LOGO_TIP[0]} cy={LOGO_TIP[1]} r="3.1" fill={tip} stroke={LOGO_TILE} strokeWidth="1.2" />
     </svg>
   );
 }

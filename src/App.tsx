@@ -60,8 +60,11 @@ export function App() {
     <div className="shell">
       <aside className="rail">
         <a className="brand" href="#/">
-          <BrandMark />
-          <span className="brand-name">Ascend</span>
+          <BrandMark rating={st.rating} />
+          <span className="brand-text">
+            <span className="brand-name">YC</span>
+            <span className="brand-sub">Codeforces ladder</span>
+          </span>
         </a>
         <nav className="nav" aria-label="Main">
           {NAV.map((n) => (
@@ -87,8 +90,8 @@ export function App() {
 
       <header className="topbar">
         <a className="brand" href="#/">
-          <BrandMark />
-          <span className="brand-name">Ascend</span>
+          <BrandMark rating={st.rating} size={32} />
+          <span className="brand-name">YC</span>
         </a>
         <div className="row-flex">
           {st.handle && (

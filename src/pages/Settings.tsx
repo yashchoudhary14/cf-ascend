@@ -16,7 +16,7 @@ export function Settings() {
     const blob = new Blob([exportProgress()], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `ascend-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `yc-cp-progress-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -193,7 +193,7 @@ export function Settings() {
               if (importProgress(await f.text())) {
                 st.toast("Backup imported. Reloading…");
                 setTimeout(() => window.location.reload(), 700);
-              } else st.toast("That file isn't an Ascend backup.");
+              } else st.toast("That file isn't a backup from this site.");
               e.target.value = "";
             }}
           />
@@ -224,7 +224,7 @@ export function Settings() {
           ))}
         </div>
         <p className="tiny faint" style={{ marginTop: 16 }}>
-          Problem data comes from the public Codeforces API. Ascend isn't affiliated with Codeforces.
+          Problem data comes from the public Codeforces API. This site isn't affiliated with Codeforces.
         </p>
       </section>
     </div>
