@@ -136,7 +136,7 @@ function Hero() {
   if (!sync) {
     return (
       <section className="hero span-12">
-        <h1>Climb from 1200 to 2100. Every problem free.</h1>
+        <h1>Climb from 800 to 2100. Every problem free.</h1>
         <p className="muted" style={{ marginTop: 10, maxWidth: "54ch" }}>
           {SECTIONS.reduce((a, s) => a + s.sheets.length, 0)} sheets and {ALL_PROBLEM_IDS.length} problems picked from what recent rounds actually ask. Connect your Codeforces handle and
           solves tick themselves off.
@@ -156,6 +156,7 @@ function Hero() {
             {st.syncing ? "Syncing" : "Connect"}
           </button>
         </form>
+        <p className="small"><a className="textlink" href={href("learn")}>New to competitive programming? Start with the setup guide</a></p>
         {st.syncError && <p className="error" style={{ marginTop: 8 }}>{st.syncError}</p>}
         <ClimbMap status={st.status} level={level} />
       </section>

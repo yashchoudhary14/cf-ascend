@@ -3,7 +3,7 @@
 // A path alternates three kinds of unit:
 // - topic: learn one idea, then solve that topic's problems in the stage's rating range, easiest first
 // - mixed: the next slice of the rating ladders, with no topic named (like a real round)
-// - contest: real Div 2 problems at the stage's level, as a checkpoint after every two topics
+// - contest: real round problems at the stage's level (Div 3 and 4 below 1200, Div 2 above), as a checkpoint after every two topics
 // Every problem in the stage's ladders, its Div 2 sheet and its topic sheets (within range) appears once.
 import { PROBLEMS, sheetById } from "./data";
 import { RESOURCES, type Resource } from "./resources";
@@ -37,6 +37,7 @@ export interface PathState {
 }
 
 const DIV2: Record<string, { label: string; minutes: number }> = {
+  d34: { label: "Div 3 and 4", minutes: 25 },
   d2b: { label: "Div 2 B", minutes: 20 },
   d2c: { label: "Div 2 C", minutes: 40 },
   d2d: { label: "Div 2 D", minutes: 60 },
@@ -57,7 +58,8 @@ const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0,
 function buildPath(s: Stage, idx: number): Path {
   const k = s.topics.length;
   const ladder = s.ladders.flatMap((id) => sheetById(id)?.problems ?? []);
-  const div2 = byRating(within(sheetById(s.div2)?.problems ?? [], s.from - 100, s.to + 100));
+  const [clo, chi] = s.contestRange ?? [s.from - 100, s.to + 100];
+  const div2 = byRating(within(sheetById(s.div2)?.problems ?? [], clo, chi));
   const checkpoints = s.topics.map((_, i) => i % 2 === 1 || i === k - 1);
   const mixed = split(ladder, k);
   const contests = split(div2, checkpoints.filter(Boolean).length);

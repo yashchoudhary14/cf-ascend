@@ -44,6 +44,7 @@ export interface Persisted {
   handle: string;
   friends: string[];
   manual: Record<string, number>; // marked solved by hand (ms)
+  learned: Record<string, number>;
   starred: Record<string, number>; // id -> next revision due (ms)
   revCount: Record<string, number>; // how many times revised
   notes: Record<string, string>;
@@ -66,6 +67,7 @@ export const DEFAULT: Persisted = {
   handle: "",
   friends: [],
   manual: {},
+  learned: {},
   starred: {},
   revCount: {},
   notes: {},

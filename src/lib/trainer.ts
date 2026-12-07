@@ -111,11 +111,42 @@ export interface Stage {
   title: string;
   goal: string;
   ladders: string[];
-  div2: string;
+  div2: string; // the stage's real-contest sheet
+  contestRange?: [number, number]; // which ratings of that sheet the checkpoints use (default: from-100 to to+100)
   topics: string[];
   focus: string[];
 }
 export const STAGES: Stage[] = [
+  {
+    from: 800,
+    to: 1000,
+    title: "First steps",
+    goal: "Solve Div 4 A and B, and Div 3 A, without help.",
+    ladders: ["r800", "r900"],
+    div2: "d34",
+    contestRange: [800, 900],
+    topics: ["impl", "brute", "sorting"],
+    focus: [
+      "Read the statement twice and work the examples by hand before you write any code.",
+      "Most problems here ask you to do exactly what the statement says. Simulate it carefully.",
+      "When n is small, try every option. A loop over all cases is often the whole solution.",
+    ],
+  },
+  {
+    from: 1000,
+    to: 1200,
+    title: "Newbie to Pupil",
+    goal: "Solve Div 3 A to C, and Div 2 A, in a live round.",
+    ladders: ["r1000", "r1100"],
+    div2: "d34",
+    contestRange: [1000, 1200],
+    topics: ["greedy0", "strbasic", "mathbasic"],
+    focus: [
+      "Look for the simple idea first: sort the array, count what you have, try the obvious greedy choice.",
+      "Use long long as soon as a value can pass about 2 billion.",
+      "Start taking Div 3 and Div 4 rounds, and upsolve one problem after each.",
+    ],
+  },
   {
     from: 1200,
     to: 1400,
@@ -174,7 +205,7 @@ export const STAGES: Stage[] = [
   },
 ];
 export const stageFor = (rating: number | null) => {
-  const r = rating ?? 1100;
+  const r = rating ?? 800; // unknown rating: start at the beginning
   return STAGES.findIndex((s) => r < s.to) === -1 ? STAGES.length - 1 : STAGES.findIndex((s) => r < s.to);
 };
 

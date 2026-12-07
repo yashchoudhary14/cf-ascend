@@ -2,7 +2,7 @@
 // Codeforces sync data isn't included: it's re-fetched from your handle on each device.
 import { DEFAULT, type Persisted } from "./store";
 
-export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "paths", "activePath"] as const;
+export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "learned", "paths", "activePath"] as const;
 export type Progress = Pick<Persisted, (typeof SYNCED)[number]>;
 
 export function pickProgress(s: Persisted): Progress {
@@ -35,6 +35,7 @@ export function parseProgress(json: string): Progress | null {
     handle: typeof raw.handle === "string" ? raw.handle : "",
     friends: Array.isArray(raw.friends) ? raw.friends.filter((f): f is string => typeof f === "string") : [],
     manual: numMap(raw.manual),
+    learned: numMap(raw.learned),
     starred: numMap(raw.starred),
     revCount: numMap(raw.revCount),
     notes,
@@ -76,6 +77,7 @@ export function mergeProgress(base: Progress, other: Progress): Progress {
     handle: base.handle || other.handle,
     friends,
     manual: unionNum(base.manual, other.manual, Math.min),
+    learned: unionNum(base.learned, other.learned, Math.min),
     starred: unionNum(base.starred, other.starred, Math.max),
     revCount: unionNum(base.revCount, other.revCount, Math.max),
     notes,
@@ -99,5 +101,5 @@ function mergePaths(a: Progress["paths"], b: Progress["paths"]): Progress["paths
 
 // True when a copy holds nothing worth keeping (a fresh device).
 export function isEmptyProgress(p: Progress): boolean {
-  return !p.handle && !Object.keys(p.manual).length && !Object.keys(p.starred).length && !Object.keys(p.notes).length && !p.mockHistory.length;
+  return !p.handle && !Object.keys(p.learned).length && !Object.keys(p.manual).length && !Object.keys(p.starred).length && !Object.keys(p.notes).length && !p.mockHistory.length;
 }

@@ -119,6 +119,15 @@ function Overview({ path }: { path: Path }) {
             <li key={f}>{f}</li>
           ))}
         </ul>
+        {path.from < 1200 && (
+          <p className="small muted" style={{ marginTop: 12 }}>
+            New to competitive programming? Set up C++ and read the first lessons in{" "}
+            <a className="textlink" href={href("learn")}>
+              Learn
+            </a>{" "}
+            before you start.
+          </p>
+        )}
       </section>
 
       <section>

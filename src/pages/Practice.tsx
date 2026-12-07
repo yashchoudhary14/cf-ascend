@@ -79,7 +79,7 @@ export function Practice() {
 function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; retry: () => void }) {
   const st = useStore();
   const level = practiceLevel(st.rating);
-  const [lo, setLo] = useState(level - 100);
+  const [lo, setLo] = useState(Math.max(800, level - 100));
   const [hi, setHi] = useState(level + 200);
   const [tag, setTag] = useState<string>("");
   const [since, setSince] = useState(2021);
@@ -175,11 +175,15 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
   );
 }
 
-const PRESETS = (level: number) => [
-  { id: "a-d", title: "Div 2, A to D", ratings: [800, 1100, 1400, 1900], minutes: 120, note: "The shape of a typical Div 2 round." },
-  { id: "b-e", title: "Div 2, B to E", ratings: [1100, 1400, 1900, 2200], minutes: 135, note: "Skips the warm-up. For when A is automatic." },
-  { id: "level", title: "At my level", ratings: [level - 200, level - 100, level, level + 100, level + 200], minutes: 120, note: `Five problems from ${level - 200} to ${level + 200}.` },
-];
+const PRESETS = (level: number) => {
+  const at = [-200, -100, 0, 100, 200].map((d) => Math.max(800, level + d)); // nothing on Codeforces is rated below 800
+  return [
+    { id: "div4", title: "Div 4, A to D", ratings: [800, 900, 1100, 1300], minutes: 120, note: "The shape of a Div 4 round. A good first mock." },
+    { id: "a-d", title: "Div 2, A to D", ratings: [800, 1100, 1400, 1900], minutes: 120, note: "The shape of a typical Div 2 round." },
+    { id: "b-e", title: "Div 2, B to E", ratings: [1100, 1400, 1900, 2200], minutes: 135, note: "Skips the warm-up. For when A is automatic." },
+    { id: "level", title: "At my level", ratings: at, minutes: 120, note: `Five problems from ${at[0]} to ${at[4]}.` },
+  ];
+};
 
 function MockSetup({ u }: { u: Universe | null }) {
   const st = useStore();

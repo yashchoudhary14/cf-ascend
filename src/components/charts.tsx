@@ -5,13 +5,13 @@ import type { TagRow } from "../lib/recommend";
 import { href } from "../lib/router";
 import type { Status } from "../lib/store";
 
-// ---------- the climb: ten steps, 1200 to 2100, each filled by how much of that ladder is solved ----------
-const LEVELS = [1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100];
+// ---------- the climb: fourteen steps, 800 to 2100, each filled by how much of that ladder is solved ----------
+const LEVELS = Array.from({ length: 14 }, (_, i) => 800 + i * 100);
 
 export function ClimbMap({ status, level }: { status: (id: string) => Status; level: number }) {
   const cur = Math.max(0, LEVELS.indexOf(level));
   return (
-    <ol className="climb" aria-label="Rating ladders from 1200 to 2100">
+    <ol className="climb" aria-label="Rating ladders from 800 to 2100">
       {LEVELS.map((r, i) => {
         const sh = sheetById(`r${r}`);
         const total = sh?.problems.length ?? 0;
@@ -20,7 +20,7 @@ export function ClimbMap({ status, level }: { status: (id: string) => Status; le
         const isCur = i === cur;
         const style = {
           "--rk": `var(--rk-${rankOf(r).key})`,
-          "--h": `${30 + i * 7.5}%`,
+          "--h": `${24 + (i * 76) / (LEVELS.length - 1)}%`,
           "--p": pct,
         } as CSSProperties;
         return (

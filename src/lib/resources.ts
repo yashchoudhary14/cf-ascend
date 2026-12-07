@@ -8,6 +8,32 @@ export interface Resource {
 const ITMO = (lesson: number) => `https://codeforces.com/edu/course/2/lesson/${lesson}`;
 
 export const RESOURCES: Record<string, Resource[]> = {
+  // beginner sheets (800 to 1200)
+  impl: [
+    { title: "Simulation", url: "https://usaco.guide/bronze/simulation", kind: "Article" },
+    { title: "Time complexity", url: "https://usaco.guide/bronze/time-comp", kind: "Article" },
+  ],
+  brute: [
+    { title: "Basic complete search", url: "https://usaco.guide/bronze/intro-complete", kind: "Article" },
+    { title: "Complete search with recursion", url: "https://usaco.guide/bronze/complete-rec", kind: "Article" },
+  ],
+  sorting: [
+    { title: "Introduction to sorting", url: "https://usaco.guide/bronze/intro-sorting", kind: "Article" },
+    { title: "Introduction to sets and maps", url: "https://usaco.guide/bronze/intro-sets", kind: "Article" },
+  ],
+  greedy0: [
+    { title: "Intro to greedy algorithms", url: "https://usaco.guide/bronze/intro-greedy", kind: "Article" },
+    { title: "Ad hoc problems: how to find the pattern", url: "https://usaco.guide/bronze/ad-hoc", kind: "Article" },
+  ],
+  strbasic: [
+    { title: "Introduction to std::string", url: "https://www.learncpp.com/cpp-tutorial/introduction-to-stdstring/", kind: "Article" },
+    { title: "std::string reference", url: "https://en.cppreference.com/w/cpp/string/basic_string", kind: "Article" },
+  ],
+  mathbasic: [
+    { title: "GCD and Euclid's algorithm", url: "https://cp-algorithms.com/algebra/euclid-algorithm.html", kind: "Article" },
+    { title: "Sieve of Eratosthenes", url: "https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html", kind: "Article" },
+    { title: "Competitive Programmer's Handbook", url: "https://cses.fi/book/book.pdf", kind: "Book" },
+  ],
   greedy: [
     { title: "Intro to greedy algorithms", url: "https://usaco.guide/bronze/intro-greedy", kind: "Article" },
     { title: "Greedy with sorting", url: "https://usaco.guide/silver/greedy-sorting", kind: "Article" },

@@ -7,6 +7,7 @@ export const rk = (rating: number | null | undefined) => ({ "--rk": rankVar(rati
 
 // Section headings in sentence case like every other heading. The data keeps its own titles.
 const SECTION_TITLES: Record<string, string> = {
+  basics: "Beginner basics",
   ladder: "Rating ladders",
   div2: "Div 2 ladders",
   topics: "Topic sheets",
@@ -78,6 +79,7 @@ const GLYPHS: Record<string, string> = {
   greedy: "Gr", constructive: "Con", binsearch: "BS", prefix: "PS", twoptr: "2P", bits: "01", math: "Ma", numtheory: "NT",
   combi: "nCr", dp: "DP", graphs: "BFS", trees: "Tr", dsu: "DSU", shortest: "SP", ds: "Seg", strings: "Str", games: "GT",
   interactive: "?!", d2b: "B", d2c: "C", d2d: "D", d2e: "E", fresh: "New",
+  impl: "Sim", brute: "BF", sorting: "Srt", greedy0: "Gr", strbasic: "abc", mathbasic: "+×", d34: "ABC",
 };
 export function Glyph({ id, title }: { id: string; title?: string }) {
   const g = GLYPHS[id] ?? (title ?? id).slice(0, 2);

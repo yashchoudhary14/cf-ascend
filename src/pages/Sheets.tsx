@@ -57,7 +57,7 @@ export function Sheets() {
                 {done} of {ids.size} solved
               </span>
             </header>
-            <div className={`sheet-grid ${s.id === "ladder" ? "ladder-grid" : s.id === "div2" ? "quad-grid" : ""}`}>
+            <div className={`sheet-grid ${s.id === "ladder" ? "ladder-grid" : s.id === "div2" || s.id === "basics" ? "quad-grid" : ""}`}>
               {s.sheets.map((sh) => (
                 <SheetCard key={sh.id} sheet={sh} ladder={s.id === "ladder"} />
               ))}

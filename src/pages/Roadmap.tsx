@@ -19,7 +19,7 @@ export function Roadmap() {
         <div>
           <h1>Roadmap</h1>
           <p className="muted">
-            What to learn at each step from 1200 to 2100. Open a stage's path to be guided through every one of its problems in order, one at a time.
+            What to learn at each step from 800 to 2100. Open a stage's path to be guided through every one of its problems in order, one at a time.
           </p>
         </div>
       </div>

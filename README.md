@@ -1,10 +1,12 @@
 # YC · Codeforces trainer
 
-A free Codeforces trainer for climbing from about 1100 to 2100: ladders, live Codeforces sync, a solve timer, mock rounds, a roadmap and C++ templates. Nothing is locked.
+A free Codeforces trainer for climbing from 800 to 2100: a setup guide and lessons for beginners, ladders, guided paths, live Codeforces sync, a solve timer, mock rounds and C++ templates. Nothing is locked.
 
 ## What's inside
 
-- **Rating ladder**: 30 problems at each rating from 1200 to 2100.
+- **Learn**: a setup guide (C++ on Windows, macOS or Linux, VS Code, your first submission) and short lessons on contest C++ and how to train.
+- **Beginner basics**: real Div 3 and Div 4 A to C problems, and six starter topic sheets (implementation, brute force, sorting, greedy, strings, math) from 800 to 1200.
+- **Rating ladder**: 30 problems at each rating from 800 to 2100.
 - **Div 2 ladders**: real B, C, D and E problems from recent Div 2 and Div 1 + 2 rounds.
 - **18 topic sheets**, each with free resources to learn the topic first.
 - **Fresh From Contests**: problems from the last six months, rebuilt every month by a GitHub Action.
@@ -14,7 +16,8 @@ A free Codeforces trainer for climbing from about 1100 to 2100: ladders, live Co
 - **Contests**: upcoming rounds with countdowns and calendar links, and an upsolve list for each round you've done.
 - **Revise**: an upsolve queue of problems you tried and didn't get, spaced repetition for starred problems, and notes on every problem.
 - **Trainer**: problem of the day, a daily goal, a solve timer that stops itself when Codeforces sees your accept, "how did it feel" ratings, a performance rating for each mock round, and an estimate of when you'll hit your target rating.
-- **Roadmap** from 1200 to 2100 with mastery per sheet, and 26 badges.
+- **Roadmap** from 800 to 2100 with mastery per sheet, and 26 badges.
+- **Guided paths**: each roadmap stage as one ordered run of problems in short units (a topic, mixed practice, a real-round checkpoint), served one problem at a time.
 - **C++ templates**: 13 short, tested snippets (DSU, Fenwick, segment tree, Dijkstra, LCA, hashing and more).
 - **Sign-in and cloud sync** (optional): Google or email sign-in keeps progress in step across devices.
 - Editorial and YouTube video-solution links on every problem, spoiler-free mode (hide tags, hide ratings), friends' solves, backup export and import, light and dark themes.

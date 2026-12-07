@@ -8,6 +8,7 @@ import { recentUpsolves } from "./lib/trainer";
 import { Contests } from "./pages/Contests";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
+import { Learn } from "./pages/Learn";
 import { PathView } from "./pages/PathView";
 import { Practice } from "./pages/Practice";
 import { Revise } from "./pages/Revise";
@@ -23,13 +24,14 @@ export const NAV = [
   { path: "practice", label: "Practice", icon: "target" },
   { path: "revise", label: "Revise", icon: "star" },
   { path: "roadmap", label: "Roadmap", icon: "map" },
+  { path: "learn", label: "Learn", icon: "book" },
   { path: "contests", label: "Contests", icon: "calendar" },
   { path: "insights", label: "Insights", icon: "chart" },
   { path: "templates", label: "Templates", icon: "code" },
   { path: "settings", label: "Settings", icon: "settings" },
 ];
 const TABS = ["", "sheets", "practice", "revise", "settings"];
-const MORE = ["roadmap", "contests", "insights", "templates", "settings"];
+const MORE = ["roadmap", "learn", "contests", "insights", "templates", "settings"];
 
 export function App() {
   const route = useRoute();
@@ -58,6 +60,9 @@ export function App() {
       break;
     case "path":
       page = <PathView pathKey={route[1] ?? ""} mode={route[2]} problem={route[3]} />;
+      break;
+    case "learn":
+      page = <Learn id={route[1]} />;
       break;
     case "contests":
       page = <Contests />;
@@ -101,9 +106,9 @@ export function App() {
           </span>
         </a>
         <nav className="nav" aria-label="Main">
-          {NAV.map((n, k) => (
+          {NAV.map((n) => (
             <div key={n.path} style={{ display: "contents" }}>
-              {k === 5 && <div className="nav-sep" />}
+              {n.path === "contests" && <div className="nav-sep" />}
               <a href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined}>
                 <span className="nav-ico">
                   <Icon name={n.icon} size={18} />

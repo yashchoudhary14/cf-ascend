@@ -28,6 +28,7 @@ export function Settings() {
       <div className="more-grid">
         {[
           ["roadmap", "Roadmap", "map"],
+          ["learn", "Learn", "book"],
           ["contests", "Contests", "calendar"],
           ["insights", "Insights", "chart"],
           ["templates", "Templates", "code"],

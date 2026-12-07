@@ -5,8 +5,8 @@ import type { Status } from "./store";
 
 /** The rating to practise at: about 200 above your current rating, within the sheet's range. */
 export function practiceLevel(rating: number | null) {
-  const base = rating ?? 1100;
-  return Math.max(1200, Math.min(2100, Math.floor(base / 100) * 100 + 200));
+  const base = rating ?? 800;
+  return Math.max(800, Math.min(2100, Math.floor(base / 100) * 100 + 200));
 }
 
 const CORE_TAGS = [
@@ -97,9 +97,10 @@ export function nextUp(status: (id: string) => Status, sync: SyncData | null, ra
       break;
     }
   }
-  // 3. a real Div 2 problem at the right slot
-  const d2 = level < 1700 ? "d2c" : "d2d";
-  add(firstOpen(d2, level - 200, level + 200), level < 1700 ? "Real Div 2 C at your level" : "Real Div 2 D at your level", d2);
+  // 3. a real round problem at the right slot
+  const d2 = level <= 1200 ? "d34" : level < 1700 ? "d2c" : "d2d";
+  const label = { d34: "Div 3 or 4", d2c: "Div 2 C", d2d: "Div 2 D" }[d2];
+  add(firstOpen(d2, level - 200, level + 200), `Real ${label} at your level`, d2);
   // fill up
   for (const r of [level, level + 100, level - 100]) {
     if (picks.length >= 3) break;

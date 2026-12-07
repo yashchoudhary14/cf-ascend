@@ -148,22 +148,26 @@ function pick(cands, n, target, { maxPerContest = 1, used = new Set(), extra = (
 }
 
 const recent3 = pool.filter((p) => NOW - p.t < 3 * YEAR);
+const previous = process.argv.includes("--add-beginner") ? JSON.parse(await fs.readFile(OUT, "utf8")) : null;
+const lowLevels = [800, 900, 1000, 1100];
+const lowIds = new Set(lowLevels.map((r) => `r${r}`));
 const levels = [];
 for (let r = 1200; r <= 2100; r += 100) levels.push(r);
 
 // ---------- 1. Rating ladder ----------
 const ladderUsed = new Set();
-const ladder = levels.map((r) => {
+function ratingLadder(r, used) {
   const target = tagTarget(recent3.filter((p) => Math.abs(p.r - r) <= 100));
   const cands = pool.filter((p) => p.r === r && NOW - p.t < 6.5 * YEAR);
-  const chosen = pick(cands, 30, target, { used: ladderUsed });
+  const chosen = pick(cands, 30, target, { used });
   return {
     id: `r${r}`,
     title: `${r}`,
     subtitle: `30 problems rated ${r}`,
     problems: chosen.map((p) => p.id),
   };
-});
+}
+const ladder = previous ? [] : levels.map((r) => ratingLadder(r, ladderUsed));
 
 // Other sheets lean away from ladder picks so the whole site covers more distinct problems.
 const avoidLadder = (p) => (ladderUsed.has(p.id) ? -0.3 : 0);
@@ -182,7 +186,7 @@ function div2Ladder(id, title, subtitle, idxLetter, ratings, perRating) {
   }
   return { id, title, subtitle, problems: out.map((p) => p.id) };
 }
-const div2 = [
+const div2 = previous ? [] : [
   div2Ladder("d2b", "Div 2 · B (bridge)", "Harder B's, 1100–1300", "B", [1100, 1200, 1300], 12),
   div2Ladder("d2c", "Div 2 · C", "Real Div 2 C's, 1300–1700", "C", [1300, 1400, 1500, 1600, 1700], 10),
   div2Ladder("d2d", "Div 2 · D", "Real Div 2 D's, 1700–2100", "D", [1700, 1800, 1900, 2000, 2100], 10),
@@ -215,7 +219,7 @@ const TOPICS = [
   { id: "interactive", title: "Interactive Problems", tags: ["interactive"], lo: 1200, hi: 2200, n: 25 },
 ];
 
-const topics = TOPICS.map((tp) => {
+function topicSheet(tp, used = new Set()) {
   if (tp.handpicked) {
     const ids = tp.handpicked.filter((id) => byId.has(id)).sort((a, b) => byId.get(a).r - byId.get(b).r);
     return { id: tp.id, title: tp.title, subtitle: `${ids.length} hand-picked classics`, tags: [], problems: ids };
@@ -225,7 +229,6 @@ const topics = TOPICS.map((tp) => {
   const lv = [];
   for (let r = tp.lo; r <= tp.hi; r += 100) lv.push(r);
   // allocate evenly, then hand any shortfall to the next level
-  const used = new Set();
   const chosen = [];
   let carry = 0;
   lv.forEach((r, k) => {
@@ -247,13 +250,14 @@ const topics = TOPICS.map((tp) => {
     tags: tp.tags,
     problems: chosen.map((p) => p.id),
   };
-});
+}
+const topics = previous ? [] : TOPICS.map((tp) => topicSheet(tp));
 
 // ---------- 4. Fresh picks (last 6 months) ----------
 const freshPool = pool.filter((p) => NOW - p.t < 0.5 * YEAR && p.r >= 1300 && p.r <= 2000 && p.kind !== "div4");
 const freshUsed = new Set();
 const fresh = [];
-for (let r = 1300; r <= 2000; r += 100) {
+for (let r = 1300; !previous && r <= 2000; r += 100) {
   const target = tagTarget(recent3.filter((p) => Math.abs(p.r - r) <= 100));
   fresh.push(...pick(freshPool.filter((p) => p.r === r), 5, target, { used: freshUsed, extra: avoidLadder }));
 }
@@ -287,7 +291,7 @@ const tagTrends = bands.map(([lo, hi]) => {
 const analyzedContests = new Set(ratedRecent.map((p) => p.c)).size;
 
 // ---------- emit ----------
-const sections = [
+const sections = previous?.sections ?? [
   { id: "ladder", title: "Rating Ladder", blurb: "Picks rated 1200 to 2100, weighted toward the topics that come up most in recent contests at each rating.", sheets: ladder },
   { id: "div2", title: "Div 2 Ladders", blurb: "Real B/C/D/E problems from recent Div 2 and Div 1+2 rounds, in rating order.", sheets: div2 },
   { id: "topics", title: "Topic Sheets", blurb: "One topic at a time, from easy to hard. Each sheet links free resources to learn the topic first.", sheets: topics },
@@ -298,6 +302,37 @@ const sections = [
     sheets: [{ id: "fresh", title: "Last 6 months", subtitle: `${fresh.length} recent problems, 1300–2000`, problems: fresh.map((p) => p.id) }],
   },
 ];
+
+const ladderSection = sections.find((s) => s.id === "ladder");
+const oldBasics = sections.findIndex((s) => s.id === "basics");
+const replaced = new Set(oldBasics < 0 ? [] : sections[oldBasics].sheets.flatMap((sh) => sh.problems));
+if (oldBasics >= 0) sections.splice(oldBasics, 1);
+for (const sh of ladderSection.sheets.filter((sh) => lowIds.has(sh.id))) {
+  for (const id of sh.problems) replaced.add(id);
+}
+ladderSection.sheets = ladderSection.sheets.filter((sh) => !lowIds.has(sh.id));
+// Only the beginner picks are eligible for reuse on reruns.
+const beginnerUsed = new Set(Object.keys(previous?.problems ?? {}).filter((id) => !replaced.has(id)));
+for (const s of sections) for (const sh of s.sheets) for (const id of sh.problems) beginnerUsed.add(id);
+ladderSection.sheets.unshift(...lowLevels.map((r) => ratingLadder(r, beginnerUsed)));
+for (const sh of ladderSection.sheets) for (const id of sh.problems) ladderUsed.add(id);
+ladderSection.blurb = ladderSection.blurb.replace("1200 to 2100", "800 to 2100");
+const d34 = [];
+for (const r of [...lowLevels, 1200]) {
+  const cands = pool.filter((p) => (p.kind === "div3" || p.kind === "div4") && ["A", "B", "C"].includes(letter(p.i)) && p.r === r && NOW - p.t < 4 * YEAR);
+  const target = tagTarget(recent3.filter((p) => Math.abs(p.r - r) <= 100));
+  d34.push(...pick(cands, 8, target, { used: beginnerUsed, extra: avoidLadder }));
+}
+const basics = [{ id: "d34", title: "Div 3 & 4 · A to C", subtitle: "Real A–C problems, 800–1200", problems: d34.map((p) => p.id) }];
+for (const [id, title, tags] of [
+  ["impl", "Implementation & Simulation", ["implementation"]],
+  ["brute", "Brute Force", ["brute force"]],
+  ["sorting", "Sorting & Counting", ["sortings"]],
+  ["greedy0", "Greedy, First Steps", ["greedy"]],
+  ["strbasic", "Strings, the Basics", ["strings"]],
+  ["mathbasic", "Math Basics", ["math", "number theory"]],
+]) basics.push(topicSheet({ id, title, tags, lo: 800, hi: 1200, n: 30 }, beginnerUsed));
+sections.unshift({ id: "basics", title: "Beginner Basics", blurb: "Start here if you're below 1200: real Div 3 and Div 4 problems and the topics that decide easy rounds, from 800 to 1200.", sheets: basics });
 
 // --fresh-only keeps the existing ladders/topics stable (progress stays meaningful)
 // and only refreshes the "Fresh" sheet and the analysis. Used by the monthly workflow.
@@ -314,16 +349,16 @@ if (process.argv.includes("--fresh-only")) {
 }
 
 const used = new Set(sections.flatMap((s) => s.sheets.flatMap((sh) => sh.problems)));
-const problems = {};
-const contestOut = {};
+const problems = previous?.problems ?? {};
+const contestOut = previous?.contests ?? {};
 for (const id of used) {
   const p = byId.get(id);
   if (!p) continue;
-  problems[id] = { c: p.c, i: p.i, n: p.n, r: p.r, tg: p.tg, s: p.s };
+  problems[id] ??= { c: p.c, i: p.i, n: p.n, r: p.r, tg: p.tg, s: p.s };
   const c = contests.get(p.c);
-  contestOut[p.c] = { n: c.name, t: c.startTimeSeconds };
+  contestOut[p.c] ??= { n: c.name, t: c.startTimeSeconds };
 }
-const out = {
+const out = previous ?? {
   generatedAt: new Date().toISOString(),
   sections,
   problems,
