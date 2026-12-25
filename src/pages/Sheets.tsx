@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { Bar, Glyph, rk, sectionTitle } from "../components/ui";
 import { PROBLEMS, SECTIONS, type Sheet } from "../lib/data";
 import { href } from "../lib/router";
+import { CsesCards } from "./Dsa";
 import { useStore } from "../lib/store";
 import { mastery } from "../lib/trainer";
 
@@ -65,6 +66,7 @@ export function Sheets() {
           </section>
         );
       })}
+      {!query && <CsesCards />}
     </div>
   );
 }

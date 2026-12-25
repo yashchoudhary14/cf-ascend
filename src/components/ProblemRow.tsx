@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { CONTESTS, editorialUrl, problemUrl, shortContest, videoUrl, type Problem } from "../lib/data";
+import { EXTRAS, type Level } from "../lib/extras";
 import { fmtMin, useStore, type Feel } from "../lib/store";
 import { Icon } from "./Icon";
-import { RatingChip } from "./ui";
+import { RatingChip, rk } from "./ui";
 
 export type RowProblem = Problem & { id: string; cname?: string };
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
+const LEVEL_RANK: Record<Level, number> = { Easy: 1200, Medium: 2100, Hard: 2400 }; // green, amber, red
+/** A CSES or LeetCode problem in the shape the row expects. */
+export const extraRow = (id: string): RowProblem => ({ id, c: 0, i: "", n: EXTRAS[id]?.n ?? id, r: 0, tg: [], s: 0 });
+
 const FEEL: Record<Feel, string> = { 1: "Easy", 2: "Fine", 3: "Hard" };
 
-export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active?: boolean }) {
+export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; active?: boolean; hint?: string }) {
   const st = useStore();
+  const ext = EXTRAS[p.id]; // set for CSES and LeetCode problems
   const status = st.status(p.id);
   const syncedSolved = st.sync?.solved[p.id] !== undefined;
   const [showTags, setShowTags] = useState(false);
@@ -28,7 +34,7 @@ export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active
   const feel = st.feel[p.id];
   const at = st.solvedAt(p.id);
   const askFeel = status === "solved" && !feel && (time !== undefined || (at !== null && Date.now() - at < 3 * 86400_000));
-  const url = problemUrl(p);
+  const url = ext?.url ?? problemUrl(p);
 
   useEffect(() => {
     if (active) rowRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -69,12 +75,17 @@ export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active
           {p.n}
         </a>
         <div className="pmeta">
-          <span title={cname}>
-            {p.c}
-            {p.i}
-            {cname ? ` · ${shortContest(cname)}` : ""}
-            {year ? ` · ${year}` : ""}
-          </span>
+          {ext ? (
+            <span>{ext.where}</span>
+          ) : (
+            <span title={cname}>
+              {p.c}
+              {p.i}
+              {cname ? ` · ${shortContest(cname)}` : ""}
+              {year ? ` · ${year}` : ""}
+            </span>
+          )}
+          {hint && <span className="hint">{hint}</span>}
           {time !== undefined && (
             <span className="time" title="Time from starting the timer to accepted">
               <Icon name="timer" size={13} />
@@ -128,7 +139,15 @@ export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active
           </span>
         )}
       </div>
-      <RatingChip r={p.r} hidden={st.settings.hideRatings && status !== "solved"} />
+      {!ext ? (
+        <RatingChip r={p.r} hidden={st.settings.hideRatings && status !== "solved"} />
+      ) : ext.level ? (
+        <span className="rating" style={rk(LEVEL_RANK[ext.level])}>
+          {ext.level}
+        </span>
+      ) : (
+        <span />
+      )}
       <div className="acts">
         <button
           className={`act ${timing ? "live" : ""}`}
@@ -139,10 +158,10 @@ export function ProblemRow({ p, n, active }: { p: RowProblem; n?: number; active
         >
           <Icon name="timer" size={17} />
         </button>
-        <a className="act" href={editorialUrl(p.c, cname)} target="_blank" rel="noreferrer" title="Find the editorial" aria-label="Editorial">
+        <a className="act" href={ext?.editorial ?? editorialUrl(p.c, cname)} target="_blank" rel="noreferrer" title={ext ? "Find an explanation" : "Find the editorial"} aria-label="Editorial">
           <Icon name="book" size={17} />
         </a>
-        <a className="act" href={videoUrl(p.c, p.i, p.n)} target="_blank" rel="noreferrer" title="Video solutions on YouTube" aria-label="Video solutions">
+        <a className="act" href={ext?.video ?? videoUrl(p.c, p.i, p.n)} target="_blank" rel="noreferrer" title="Video solutions on YouTube" aria-label="Video solutions">
           <Icon name="play" size={16} />
         </a>
         <button

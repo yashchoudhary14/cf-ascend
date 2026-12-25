@@ -2,7 +2,7 @@
 // Codeforces sync data isn't included: it's re-fetched from your handle on each device.
 import { DEFAULT, type Persisted } from "./store";
 
-export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "learned", "paths", "activePath"] as const;
+export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "learned", "paths", "activePath", "coachId"] as const;
 export type Progress = Pick<Persisted, (typeof SYNCED)[number]>;
 
 export function pickProgress(s: Persisted): Progress {
@@ -47,6 +47,7 @@ export function parseProgress(json: string): Progress | null {
     badgesSeeded: raw.badgesSeeded === true,
     paths: parsePaths(raw.paths),
     activePath: typeof raw.activePath === "string" ? raw.activePath : null,
+    coachId: typeof raw.coachId === "string" ? raw.coachId : null,
   };
 }
 
@@ -89,6 +90,7 @@ export function mergeProgress(base: Progress, other: Progress): Progress {
     badgesSeeded: base.badgesSeeded || other.badgesSeeded,
     paths: mergePaths(base.paths, other.paths),
     activePath: base.activePath ?? other.activePath,
+    coachId: base.coachId ?? other.coachId, // "" (switched off) also wins over an older link
   };
 }
 

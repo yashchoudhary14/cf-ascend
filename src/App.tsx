@@ -5,11 +5,13 @@ import { BrandMark, SyncPill, Toasts } from "./components/ui";
 import { useRoute } from "./lib/router";
 import { useStore } from "./lib/store";
 import { recentUpsolves } from "./lib/trainer";
+import { CsesView, Dsa } from "./pages/Dsa";
 import { Contests } from "./pages/Contests";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
 import { Learn } from "./pages/Learn";
 import { PathView } from "./pages/PathView";
+import { Plan } from "./pages/Plan";
 import { Practice } from "./pages/Practice";
 import { Revise } from "./pages/Revise";
 import { Roadmap } from "./pages/Roadmap";
@@ -20,7 +22,9 @@ import { Templates } from "./pages/Templates";
 
 export const NAV = [
   { path: "", label: "Home", icon: "home" },
+  { path: "plan", label: "Plan", icon: "check" },
   { path: "sheets", label: "Sheets", icon: "sheets" },
+  { path: "dsa", label: "Interview DSA", icon: "tree" },
   { path: "practice", label: "Practice", icon: "target" },
   { path: "revise", label: "Revise", icon: "star" },
   { path: "roadmap", label: "Roadmap", icon: "map" },
@@ -31,13 +35,13 @@ export const NAV = [
   { path: "settings", label: "Settings", icon: "settings" },
 ];
 const TABS = ["", "sheets", "practice", "revise", "settings"];
-const MORE = ["roadmap", "learn", "contests", "insights", "templates", "settings"];
+const MORE = ["plan", "dsa", "roadmap", "learn", "contests", "insights", "templates", "settings"];
 
 export function App() {
   const route = useRoute();
   const st = useStore();
   const top = route[0] ?? "";
-  const active = top === "sheet" ? "sheets" : top === "path" ? "roadmap" : top;
+  const active = top === "sheet" || top === "cses" ? "sheets" : top === "path" ? "roadmap" : top;
   const due = Object.values(st.starred).filter((t) => t <= Date.now()).length;
   const upsolve = recentUpsolves(st.sync).length; // tried in the last 30 days, not accepted yet
 
@@ -48,6 +52,15 @@ export function App() {
       break;
     case "sheet":
       page = <SheetView id={route[1] ?? ""} />;
+      break;
+    case "plan":
+      page = <Plan />;
+      break;
+    case "dsa":
+      page = <Dsa id={route[1]} />;
+      break;
+    case "cses":
+      page = <CsesView id={route[1] ?? ""} />;
       break;
     case "practice":
       page = <Practice />;
@@ -102,7 +115,7 @@ export function App() {
           <BrandMark size={44} />
           <span className="brand-text">
             <span className="brand-name">YC</span>
-            <span className="brand-sub">Codeforces trainer</span>
+            <span className="brand-sub">CP and DSA trainer</span>
           </span>
         </a>
         <nav className="nav" aria-label="Main">

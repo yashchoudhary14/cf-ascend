@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ProblemRow, type RowProblem } from "../components/ProblemRow";
+import { ProblemRow, extraRow, type RowProblem } from "../components/ProblemRow";
 import { PROBLEMS } from "../lib/data";
+import { EXTRAS } from "../lib/extras";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
 import { upsolveQueue } from "../lib/trainer";
@@ -8,6 +9,7 @@ import { upsolveQueue } from "../lib/trainer";
 export function problemFromId(id: string, extra?: { n?: string; r?: number }): RowProblem {
   const p = PROBLEMS[id];
   if (p) return { ...p, id };
+  if (EXTRAS[id]) return extraRow(id);
   const m = id.match(/^(\d+)([A-Z]\d*)$/i);
   return { id, c: m ? +m[1] : 0, i: m ? m[2] : "", n: extra?.n ?? `Problem ${id}`, r: extra?.r ?? 0, tg: [], s: 0 };
 }
