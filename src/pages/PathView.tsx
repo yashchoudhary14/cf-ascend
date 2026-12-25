@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow } from "../components/ProblemRow";
-import { Bar, RatingChip, rk } from "../components/ui";
+import { Bar, Count, Marks, RatingChip, markColor, rk } from "../components/ui";
 import { CONTESTS, PROBLEMS, editorialUrl, problemUrl, shortContest, videoUrl } from "../lib/data";
 import { nextInPath, pathByKey, pathDone, pathHours, type Path } from "../lib/paths";
 import { go, href } from "../lib/router";
@@ -63,58 +63,63 @@ function Overview({ path }: { path: Path }) {
       else n.add(i);
       return n;
     });
+  const jump = (i: number) => {
+    setOpen((o) => new Set(o).add(i));
+    requestAnimationFrame(() => document.getElementById(`unit-${i}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
   const begin = () => {
     start();
     go(`path/${path.key}/go`);
   };
 
   return (
-    <div className="page path-page">
+    <div className="page">
       <div className="crumbs">
         <a href={href("roadmap")}>Roadmap</a>
         <Icon name="chevron" size={14} />
         <span>Path</span>
       </div>
 
-      <header className="path-hero" style={rk(path.from)}>
-        <div className="path-range">
-          <span style={rk(path.from)}>{path.from}</span> to <span style={rk(path.to)}>{path.to}</span>
+      <div className="sheet-hero" style={rk(path.from)}>
+        <div style={{ minWidth: 0 }}>
+          <h1>{path.title}</h1>
+          <p className="lede">
+            From <span style={{ ...rk(path.from), color: "var(--rk)", fontWeight: 600 }}>{path.from}</span> to <span style={{ ...rk(path.to), color: "var(--rk)", fontWeight: 600 }}>{path.to}</span>. {path.goal} {path.units.length} units,
+            about {pathHours(path)} hours of practice.
+          </p>
+          <div className="row-flex" style={{ marginTop: 18 }}>
+            {next ? (
+              <button className="btn primary lg" onClick={begin}>
+                {started ? "Continue with" : "Start with"} {PROBLEMS[next].n}
+              </button>
+            ) : (
+              <span className="path-complete">
+                <Icon name="check" size={16} /> Path complete
+              </span>
+            )}
+            {!next && nextPath && (
+              <a className="btn primary lg" href={href(`path/${nextPath.key}`)}>
+                Next path: {nextPath.title}
+              </a>
+            )}
+          </div>
         </div>
-        <h1>{path.title}</h1>
-        <p className="muted">{path.goal}</p>
-        <div className="path-progress">
-          <Bar value={done} total={total} />
-          <span className="small muted">
-            {done} of {total} solved. {path.units.length} units, about {pathHours(path)} hours of practice.
-          </span>
-        </div>
-        <div className="row-flex" style={{ marginTop: 4 }}>
-          {next ? (
-            <button className="btn primary" onClick={begin}>
-              <Icon name="play" size={15} />
-              {started ? "Continue path" : "Start path"}
-            </button>
-          ) : (
-            <span className="path-complete">
-              <Icon name="check" size={16} /> Path complete
-            </span>
-          )}
-          {!next && nextPath && (
-            <a className="btn primary" href={href(`path/${nextPath.key}`)}>
-              Next path: {nextPath.title}
-            </a>
-          )}
-          {next && (
-            <span className="small faint">
-              {started ? "Up next" : "First up"}: {PROBLEMS[next].n}, unit {nextUnit + 1}
-            </span>
-          )}
-        </div>
-      </header>
+        <Count done={done} total={total} />
+      </div>
 
-      <section className="path-focus">
-        <h2>What this path trains</h2>
-        <ul>
+      <div className="unit-marks">
+        {path.units.map((u, i) => (
+          <button key={i} onClick={() => jump(i)} title={`Unit ${i + 1}: ${u.title}`} aria-label={`Go to unit ${i + 1}, ${u.title}`} style={{ flexGrow: u.problems.length }}>
+            <Marks ids={u.problems} slots={u.problems.length} />
+          </button>
+        ))}
+      </div>
+
+      <section className="sec">
+        <div className="sec-head">
+          <h2>What this path trains</h2>
+        </div>
+        <ul className="notes">
           {path.focus.map((f) => (
             <li key={f}>{f}</li>
           ))}
@@ -130,10 +135,12 @@ function Overview({ path }: { path: Path }) {
         )}
       </section>
 
-      <section>
-        <div className="panel-head">
-          <h2>Units</h2>
-          <span className="small faint">Do them in order. Each topic is followed by mixed practice, with a checkpoint after every two topics.</span>
+      <section className="sec">
+        <div className="sec-head">
+          <div>
+            <h2>Units</h2>
+            <p className="small muted">Do them in order. Mixed practice follows each topic, with a checkpoint after every two.</p>
+          </div>
         </div>
         <ol className="units">
           {path.units.map((u, i) => {
@@ -141,7 +148,7 @@ function Overview({ path }: { path: Path }) {
             const isOpen = open.has(i);
             const state = d === u.problems.length ? "done" : i === nextUnit ? "current" : "";
             return (
-              <li key={i} className={`unit ${state}`}>
+              <li key={i} id={`unit-${i}`} className={`unit ${state}`}>
                 <button className="unit-row" aria-expanded={isOpen} onClick={() => toggle(i)}>
                   <span className="unit-n">{state === "done" ? <Icon name="check" size={14} /> : i + 1}</span>
                   <span className="unit-t">
@@ -170,7 +177,7 @@ function Overview({ path }: { path: Path }) {
                     )}
                     <div className="ptable">
                       {u.problems.map((id, k) => (
-                        <ProblemRow key={id} p={{ ...PROBLEMS[id], id }} n={k + 1} />
+                        <ProblemRow key={id} p={{ ...PROBLEMS[id], id }} n={k + 1} next={id === next} />
                       ))}
                     </div>
                     {d < u.problems.length && (
@@ -343,6 +350,7 @@ function Player({ path, problem }: { path: Path; problem?: string }) {
                 onClick={() => show(pid)}
                 aria-label={`Problem ${k + 1}: ${PROBLEMS[pid].n}, ${s === "solved" ? "solved" : skipped[pid] ? "skipped" : s === "attempted" ? "tried" : "not solved"}`}
                 aria-current={pid === id ? "step" : undefined}
+                style={s === "solved" ? { background: markColor(pid) } : undefined}
               />
             );
           })}
@@ -354,9 +362,11 @@ function Player({ path, problem }: { path: Path; problem?: string }) {
           Problem {posInUnit + 1} of {u.problems.length}
           {isSkipped && !solved ? ", skipped earlier" : ""}
         </div>
-        <a className="pcard-name" href={url} target="_blank" rel="noreferrer">
-          {p.n}
-        </a>
+        <h1>
+          <a className="pcard-name" href={url} target="_blank" rel="noreferrer">
+            {p.n}
+          </a>
+        </h1>
         <div className="row-flex pcard-meta">
           <RatingChip r={p.r} hidden={st.settings.hideRatings && !solved} />
           <span className="small faint">
@@ -382,29 +392,28 @@ function Player({ path, problem }: { path: Path; problem?: string }) {
         <div className="row-flex pcard-acts">
           {solved ? (
             <>
-              <button className="btn primary" onClick={goNext} autoFocus={justSolved}>
+              <button className="btn primary lg" onClick={goNext} autoFocus={justSolved}>
                 Next problem
               </button>
-              <a className="btn" href={url} target="_blank" rel="noreferrer">
+              <a className="btn lg" href={url} target="_blank" rel="noreferrer">
                 Open again
               </a>
             </>
           ) : (
             <>
-              <a className="btn primary" href={url} target="_blank" rel="noreferrer" onClick={() => !st.timer && st.startTimer(id, p.n, url)}>
-                <Icon name="external" size={15} />
+              <a className="btn primary lg" href={url} target="_blank" rel="noreferrer" onClick={() => !st.timer && st.startTimer(id, p.n, url)}>
                 Open and start timer
               </a>
-              <button className={`btn ${timing ? "live" : ""}`} onClick={() => (timing ? st.stopTimer(false) : st.startTimer(id, p.n, url))}>
+              <button className={`btn lg ${timing ? "live" : ""}`} onClick={() => (timing ? st.stopTimer(false) : st.startTimer(id, p.n, url))}>
                 <Icon name="timer" size={15} />
                 {timing ? "Cancel timer" : "Timer only"}
               </button>
-              <button className="btn" onClick={() => st.toggleManual(id)}>
+              <button className="btn lg" onClick={() => st.toggleManual(id)}>
                 <Icon name="check" size={15} />
                 Mark solved
               </button>
               <button
-                className="btn ghost"
+                className="btn lg ghost"
                 onClick={() => {
                   setSkip(id, true);
                   goNext();

@@ -12,6 +12,7 @@ const PATHS: Record<string, string> = {
   play: "M7 4.5v15l12-7.5z",
   book: "M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zm0 15A1.5 1.5 0 0 0 5.5 21H20v-3",
   note: "M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h5",
+  plan: "M4 5h16v15H4zM4 9.5h16M8 3v4m8-4v4m-7.5 7 2.2 2.2 4.3-4.4",
   check: "m5 12.5 4.5 4.5L19 7.5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 3-4-4",
   sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-15v2m0 16v2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4M2 12h2m16 0h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
@@ -28,6 +29,7 @@ const PATHS: Record<string, string> = {
   download: "M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v3h16v-3",
   upload: "M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M4 17v3h16v-3",
   refresh: "M4 4v6h6M20 20v-6h-6M5.5 15a7.5 7.5 0 0 0 13 2.5M18.5 9a7.5 7.5 0 0 0-13-2.5",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   menu: "M4 6h16M4 12h16M4 18h16",
   trophy: "M8 21h8m-4-4v4m-5-17h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4",
   map: "M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5m6-11V20",
@@ -47,7 +49,7 @@ export function Icon({ name, size = 18, fill = false, className = "" }: { name: 
       viewBox="0 0 24 24"
       fill={fill ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

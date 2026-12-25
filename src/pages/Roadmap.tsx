@@ -1,113 +1,109 @@
-import type { CSSProperties } from "react";
+import { useState } from "react";
+import { Icon } from "../components/Icon";
+import { SheetRow } from "../components/SheetRow";
 import { Medal, useBadges } from "../components/trainer";
-import { Bar, Glyph, rk } from "../components/ui";
-import { PROBLEMS, rankOf, sheetById } from "../lib/data";
-import { PATHS, pathDone } from "../lib/paths";
+import { Bar, rk } from "../components/ui";
+import { sheetById } from "../lib/data";
+import { PATHS, nextInPath, pathDone } from "../lib/paths";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
-import { STAGES, mastery, sheetProgress, stageFor } from "../lib/trainer";
+import { STAGES, stageFor } from "../lib/trainer";
 
 export function Roadmap() {
   const st = useStore();
   const cur = stageFor(st.rating);
   const badges = useBadges();
-  const earned = badges.filter((b) => b.done).length;
+  const earned = badges.filter((b) => b.done);
+  const rest = badges.filter((b) => !b.done).sort((a, b) => b.v / b.t - a.v / a.t);
+  const [open, setOpen] = useState<Set<number>>(() => new Set([cur]));
+  const toggle = (i: number) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (!n.delete(i)) n.add(i);
+      return n;
+    });
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h1>Roadmap</h1>
-          <p className="muted">
-            What to learn at each step from 800 to 2100. Open a stage's path to be guided through every one of its problems in order, one at a time.
-          </p>
+          <p className="muted">Six stages from 800 to 2100. Each has a guided path that takes you through its problems in order, one at a time.</p>
         </div>
       </div>
 
-      <div className="stages">
+      <ol className="stages">
         {STAGES.map((s, i) => {
-          const sheets = [...s.ladders, s.div2, ...s.topics];
-          const prog = sheets.map((id) => sheetProgress(id, st.status));
           const path = PATHS[i];
-          const pDone = pathDone(path, st.status);
+          const done = pathDone(path, st.status);
+          const total = path.problems.length;
           const started = !!st.paths[path.key];
-          const style = { ...rk(s.from), "--rk2": `var(--rk-${rankOf(s.to).key})` } as CSSProperties;
+          const next = nextInPath(path, st.status, st.paths[path.key]?.skipped ?? {});
+          const isOpen = open.has(i);
           return (
-            <section key={s.from} className={`stage ${i === cur ? "current" : i < cur ? "past" : ""}`} style={style}>
-              <div className="stage-band">
-                <span className="from">{s.from}</span>
-                <span className="dots" />
-                <span className="to">{s.to}</span>
-              </div>
-              <div className="stage-body">
-                <div className="row-flex" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <div>
-                    <h2>
-                      <a className="stage-link" href={href(`path/${path.key}`)}>
-                        {s.title}
-                      </a>
-                    </h2>
-                    <p className="small muted" style={{ marginTop: 4, fontWeight: 500 }}>
-                      {s.goal}
-                    </p>
-                  </div>
-                  {i === cur && <span className="chip">You are here</span>}
-                </div>
-                <ul>
-                  {s.focus.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-                <div className="path-cta">
-                  <div className="grow">
-                    <Bar value={pDone} total={path.problems.length} thin />
-                    <span className="small faint">
-                      Guided path: {pDone} of {path.problems.length} solved, {path.units.length} units
+            <li key={s.from} className={`stage ${i === cur ? "current" : ""}`} style={rk(s.from)}>
+              <button className="stage-row" aria-expanded={isOpen} onClick={() => toggle(i)}>
+                <span className="stage-r">
+                  <b>{s.from}</b>
+                  <span>to {s.to}</span>
+                </span>
+                <span className="stage-t">
+                  <span className="t">
+                    {s.title}
+                    {i === cur && <span className="here">You're here</span>}
+                  </span>
+                  <span className="g">{s.goal}</span>
+                </span>
+                <span className="stage-p">
+                  <span className="small muted">
+                    {done} of {total}
+                  </span>
+                  <Bar value={done} total={total} />
+                </span>
+                <span className="unit-chev" aria-hidden="true">
+                  <Icon name="chevron" size={16} />
+                </span>
+              </button>
+              {isOpen && (
+                <div className="stage-body">
+                  <ul className="notes">
+                    {s.focus.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                  <div className="row-flex">
+                    <a className={`btn ${i === cur || started ? "primary" : ""}`} href={href(started && next ? `path/${path.key}/go` : `path/${path.key}`)}>
+                      {started && next ? "Continue path" : "Open path"}
+                    </a>
+                    <span className="small muted">
+                      {path.units.length} units{next && started ? `, now on unit ${path.unitOf[next] + 1}` : ""}
                     </span>
                   </div>
-                  <a className={`btn sm ${i === cur || started ? "primary" : ""}`} href={href(`path/${path.key}`)}>
-                    {started ? "Continue path" : "Open path"}
-                  </a>
+                  <div className="index">
+                    {[...s.ladders, s.div2, ...s.topics].map((id) => {
+                      const sh = sheetById(id);
+                      return sh && <SheetRow key={id} sheet={sh} />;
+                    })}
+                  </div>
                 </div>
-                <div className="stage-sheets">
-                  {sheets.map((id, k) => {
-                    const sh = sheetById(id);
-                    if (!sh) return null;
-                    const p = prog[k];
-                    const m = mastery(p.pct);
-                    const isLadder = id.startsWith("r");
-                    const avg = Math.round(sh.problems.reduce((a, x) => a + PROBLEMS[x].r, 0) / sh.problems.length);
-                    return (
-                      <a key={id} className="mini-sheet" href={href(`sheet/${id}`)} style={rk(isLadder ? Number(sh.title) : avg)}>
-                        {isLadder ? <span className="glyph long">{sh.title}</span> : <Glyph id={id} title={sh.title} />}
-                        <div style={{ minWidth: 0 }}>
-                          <div className="t">{isLadder ? `${sh.title} ladder` : sh.title.replace(" (bridge)", "")}</div>
-                          <div className={`s t${m.tier}`}>
-                            {m.label} · {p.done}/{p.total}
-                          </div>
-                        </div>
-                      </a>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ol>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Badges</h2>
           <span className="small faint">
-            {earned} of {badges.length} earned
+            {earned.length} of {badges.length} earned
           </span>
         </div>
-        <div className="medal-grid">
-          {badges.map((b) => (
+        <ul className="medals">
+          {[...earned, ...rest].map((b) => (
             <Medal key={b.id} b={b} />
           ))}
-        </div>
+        </ul>
       </section>
     </div>
   );

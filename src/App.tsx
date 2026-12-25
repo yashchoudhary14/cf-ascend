@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { AccountChip, SignInDialog } from "./components/Account";
 import { Icon } from "./components/Icon";
+import { Palette } from "./components/Palette";
 import { BadgeWatcher, TimerDock } from "./components/trainer";
-import { BrandMark, SyncPill, Toasts } from "./components/ui";
+import { BrandMark, Dialog, SyncLine, Toasts } from "./components/ui";
 import { useRoute } from "./lib/router";
 import { useStore } from "./lib/store";
 import { recentUpsolves } from "./lib/trainer";
@@ -20,22 +22,35 @@ import { SheetView } from "./pages/SheetView";
 import { Sheets } from "./pages/Sheets";
 import { Templates } from "./pages/Templates";
 
-export const NAV = [
-  { path: "", label: "Home", icon: "home" },
-  { path: "plan", label: "Plan", icon: "check" },
-  { path: "sheets", label: "Sheets", icon: "sheets" },
-  { path: "dsa", label: "Interview DSA", icon: "tree" },
-  { path: "practice", label: "Practice", icon: "target" },
-  { path: "revise", label: "Revise", icon: "star" },
-  { path: "roadmap", label: "Roadmap", icon: "map" },
-  { path: "learn", label: "Learn", icon: "book" },
-  { path: "contests", label: "Contests", icon: "calendar" },
-  { path: "insights", label: "Insights", icon: "chart" },
-  { path: "templates", label: "Templates", icon: "code" },
-  { path: "settings", label: "Settings", icon: "settings" },
+interface NavItem {
+  path: string;
+  label: string;
+  icon: string;
+}
+// what to solve, then what to look at, then what to look up
+const NAV: NavItem[][] = [
+  [
+    { path: "", label: "Home", icon: "home" },
+    { path: "plan", label: "Plan", icon: "plan" },
+    { path: "roadmap", label: "Roadmap", icon: "map" },
+    { path: "sheets", label: "Sheets", icon: "sheets" },
+    { path: "dsa", label: "Interview DSA", icon: "tree" },
+    { path: "practice", label: "Practice", icon: "target" },
+    { path: "revise", label: "Revise", icon: "star" },
+  ],
+  [
+    { path: "contests", label: "Contests", icon: "calendar" },
+    { path: "insights", label: "Insights", icon: "chart" },
+  ],
+  [
+    { path: "learn", label: "Learn", icon: "book" },
+    { path: "templates", label: "Templates", icon: "code" },
+  ],
 ];
-const TABS = ["", "sheets", "practice", "revise", "settings"];
-const MORE = ["plan", "dsa", "roadmap", "learn", "contests", "insights", "templates", "settings"];
+const SETTINGS: NavItem = { path: "settings", label: "Settings", icon: "settings" };
+const ALL = [...NAV.flat(), SETTINGS];
+const TABS = ["", "plan", "sheets", "revise"]; // the phone tab bar; everything else is in its menu
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 export function App() {
   const route = useRoute();
@@ -44,6 +59,31 @@ export function App() {
   const active = top === "sheet" || top === "cses" ? "sheets" : top === "path" ? "roadmap" : top;
   const due = Object.values(st.starred).filter((t) => t <= Date.now()).length;
   const upsolve = recentUpsolves(st.sync).length; // tried in the last 30 days, not accepted yet
+  const waiting = due + upsolve;
+  const [finding, setFinding] = useState(false);
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setMenu(false);
+        setFinding((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // the tab says where you are, and the browser's own bars match the theme
+  const here = ALL.find((n) => n.path === active)?.label;
+  useEffect(() => {
+    document.title = here && active ? `${here} · YC` : "YC · CP and DSA trainer";
+  }, [here, active]);
+  const theme = st.settings.theme;
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#141518" : "#f6f6f7");
+  }, [theme]);
 
   let page;
   switch (top) {
@@ -84,7 +124,7 @@ export function App() {
       page = <Insights />;
       break;
     case "templates":
-      page = <Templates />;
+      page = <Templates id={route[1]} />;
       break;
     case "settings":
       page = <Settings />;
@@ -95,14 +135,27 @@ export function App() {
 
   const themeBtn = (
     <button
-      className="btn sm ghost icon-only"
-      onClick={() => st.setSettings({ theme: st.settings.theme === "dark" ? "light" : "dark" })}
-      aria-label={st.settings.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-      title={st.settings.theme === "dark" ? "Light theme" : "Dark theme"}
+      className="act"
+      onClick={() => st.setSettings({ theme: theme === "dark" ? "light" : "dark" })}
+      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      title={theme === "dark" ? "Light theme" : "Dark theme"}
     >
-      <Icon name={st.settings.theme === "dark" ? "sun" : "moon"} size={17} />
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
     </button>
   );
+  const count = waiting > 0 && (
+    <span className="count" title={`${due} due for revision, ${upsolve} to upsolve`}>
+      {waiting}
+    </span>
+  );
+  const link = (n: NavItem, onClick?: () => void) => (
+    <a key={n.path} href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined} onClick={onClick}>
+      <Icon name={n.icon} size={17} />
+      {n.label}
+      {n.path === "revise" && count}
+    </a>
+  );
+  const inMenu = !TABS.includes(active);
 
   return (
     <div className="shell">
@@ -111,60 +164,45 @@ export function App() {
         Skip to content
       </button>
       <aside className="rail">
-        <a className="brand" href="#/">
-          <BrandMark size={44} />
-          <span className="brand-text">
-            <span className="brand-name">YC</span>
-            <span className="brand-sub">CP and DSA trainer</span>
+        <div className="rail-top">
+          <a className="brand" href="#/" aria-label="YC, home">
+            <BrandMark size={30} />
+          </a>
+          {themeBtn}
+        </div>
+        <button className="find" onClick={() => setFinding(true)}>
+          <Icon name="search" size={15} />
+          Search
+          <span className="find-keys" aria-hidden="true">
+            {MOD} K
           </span>
-        </a>
+        </button>
         <nav className="nav" aria-label="Main">
-          {NAV.map((n) => (
-            <div key={n.path} style={{ display: "contents" }}>
-              {n.path === "contests" && <div className="nav-sep" />}
-              <a href={`#/${n.path}`} aria-current={active === n.path ? "page" : undefined}>
-                <span className="nav-ico">
-                  <Icon name={n.icon} size={18} />
-                </span>
-                {n.label}
-                {n.path === "revise" && due + upsolve > 0 && (
-                  <span className="count" title={`${due} due for revision, ${upsolve} to upsolve`}>
-                    {due + upsolve}
-                  </span>
-                )}
-              </a>
+          {NAV.map((g, i) => (
+            <div className="nav-group" key={i}>
+              {g.map((n) => link(n))}
             </div>
           ))}
         </nav>
         <div className="rail-foot">
+          <div className="nav">{link(SETTINGS)}</div>
           <AccountChip />
-          <SyncPill />
-          <div className="row-flex" style={{ justifyContent: "space-between", padding: "0 4px" }}>
-            <span className="tiny faint">
-              Free forever. Every sheet open.
-            </span>
-            {themeBtn}
-          </div>
+          <SyncLine />
         </div>
       </aside>
 
       <header className="topbar">
-        <a className="brand" href="#/">
-          <BrandMark size={34} />
-          <span className="brand-name">YC</span>
+        <a className="brand" href="#/" aria-label="YC, home">
+          <BrandMark size={28} />
         </a>
-        <div className="row-flex">
-          {st.handle && (
-            <button
-              className={`btn sm icon-only ghost ${st.syncing ? "spin" : ""}`}
-              onClick={() => st.runSync().then((ok) => ok && st.toast("Synced with Codeforces"))}
-              aria-label="Sync with Codeforces"
-            >
-              <Icon name="sync" size={17} />
-            </button>
-          )}
-          {themeBtn}
-        </div>
+        <button className="act" onClick={() => setFinding(true)} aria-label="Search">
+          <Icon name="search" size={19} />
+        </button>
+        {st.handle && (
+          <button className={`act ${st.syncing ? "spin" : ""}`} onClick={() => st.runSync().then((ok) => ok && st.toast("Synced with Codeforces"))} aria-label="Sync with Codeforces">
+            <Icon name="sync" size={18} />
+          </button>
+        )}
       </header>
 
       <main className="main" tabIndex={-1}>
@@ -172,23 +210,32 @@ export function App() {
       </main>
 
       <nav className="tabbar" aria-label="Main">
-        {NAV.filter((n) => TABS.includes(n.path)).map((n) => {
-          const isMore = n.path === "settings";
-          const cur = isMore ? MORE.includes(active) : active === n.path;
-          return (
-            <a key={n.path} href={`#/${n.path}`} aria-current={cur ? "page" : undefined}>
-              <span className="nav-ico">
-                <Icon name={isMore ? "menu" : n.icon} size={19} />
-              </span>
-              {isMore ? "More" : n.label}
-              {n.path === "revise" && due + upsolve > 0 && <span className="count">{due + upsolve}</span>}
-            </a>
-          );
-        })}
+        {TABS.map((t) => link(ALL.find((n) => n.path === t)!))}
+        <button aria-haspopup="dialog" aria-expanded={menu} className={inMenu ? "on" : ""} onClick={() => setMenu(true)}>
+          <Icon name="menu" size={17} />
+          Menu
+        </button>
       </nav>
+
+      <Dialog open={menu} onClose={() => setMenu(false)} label="Menu" className="sheetup">
+        <div className="sheetup-head">
+          <h2>Menu</h2>
+          {themeBtn}
+          <button className="act" onClick={() => setMenu(false)} aria-label="Close menu">
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+        <nav className="nav" aria-label="More pages">
+          {ALL.filter((n) => !TABS.includes(n.path)).map((n) => link(n, () => setMenu(false)))}
+        </nav>
+        <AccountChip onUse={() => setMenu(false)} />
+        <SyncLine />
+      </Dialog>
+
       <TimerDock />
       <BadgeWatcher />
       <SignInDialog />
+      <Palette open={finding} onClose={() => setFinding(false)} />
       <Toasts />
     </div>
   );

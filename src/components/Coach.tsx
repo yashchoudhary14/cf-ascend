@@ -24,8 +24,8 @@ export function CoachSettings() {
   const signedIn = a.phase === "in";
 
   return (
-    <section className="panel" id="coach">
-      <div className="panel-head">
+    <section className="sec" id="coach">
+      <div className="sec-head">
         <h2>Share with your coach</h2>
       </div>
       <p className="small muted" style={{ marginBottom: 14, maxWidth: "62ch" }}>
