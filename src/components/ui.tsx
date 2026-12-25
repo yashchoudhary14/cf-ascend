@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { rankOf, rankVar } from "../lib/data";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PROBLEMS, rankOf, rankVar } from "../lib/data";
+import { EXTRAS } from "../lib/extras";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
 
@@ -24,69 +25,93 @@ export function RatingChip({ r, hidden }: { r: number; hidden?: boolean }) {
   );
 }
 
-export function Ring({
-  value,
-  total,
-  size = 112,
-  stroke = 6,
-  color = "var(--accent)",
-  label,
-  children,
-}: {
-  value: number;
-  total: number;
-  size?: number;
-  stroke?: number;
-  color?: string;
-  label?: string;
-  children?: ReactNode;
-}) {
-  const pct = total ? Math.min(1, value / total) : 0;
-  const rad = (size - stroke) / 2;
-  const c = 2 * Math.PI * rad;
+/** Sheet names without the data's own separators: "Div 2 · B (bridge)" reads as "Div 2 B". */
+export const sheetName = (sh: { id: string; title: string }) => (sh.id === "fresh" ? "Fresh from contests" : sh.title.replace(" (bridge)", "").replace(" · ", " "));
+
+const LEVEL_VAR = { Easy: "var(--rk-pupil)", Medium: "var(--rk-master)", Hard: "var(--rk-gm)" };
+/** The colour a solved mark takes: the problem's rank colour, or its level outside Codeforces. */
+export const markColor = (id: string) => {
+  const p = PROBLEMS[id];
+  if (p) return rankVar(p.r);
+  const level = EXTRAS[id]?.level;
+  return level ? LEVEL_VAR[level] : "var(--ok)";
+};
+
+/**
+ * Progress as one mark per problem, in order: filled when solved, outlined when tried.
+ * `slots` fixes the number of columns, so marks line up between rows.
+ */
+export function Marks({ ids, slots, onPick, isDone, className = "" }: { ids: string[]; slots?: number; onPick?: (id: string) => void; isDone?: (id: string) => boolean; className?: string }) {
+  const st = useStore();
+  const state = (id: string) => (isDone?.(id) ? "solved" : st.status(id));
+  const done = ids.filter((id) => state(id) === "solved").length;
   return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />
-        {pct > 0 && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={rad}
-            fill="none"
-            stroke={color}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={`${c * pct} ${c}`}
-            style={{ transition: "stroke-dasharray .7s cubic-bezier(.2,.8,.2,1)" }}
+    <span
+      className={`marks ${onPick ? "pickable" : ""} ${className}`}
+      role="img"
+      aria-label={`${done} of ${ids.length} solved`}
+      style={slots ? { gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` } : undefined}
+    >
+      {ids.map((id, k) => {
+        const s = state(id);
+        return (
+          <i
+            key={id}
+            className={s}
+            style={s === "solved" ? { background: markColor(id) } : undefined}
+            // a shortcut for the mouse; the rows below hold the same problems for the keyboard
+            title={onPick ? `${k + 1}. ${PROBLEMS[id]?.n ?? EXTRAS[id]?.n ?? id}` : undefined}
+            onClick={onPick ? () => onPick(id) : undefined}
           />
-        )}
-      </svg>
-      <div className="lbl">
-        {children ?? (
-          <>
-            <span className="num">{Math.round(pct * 100)}%</span>
-            <span className="tiny faint">{label ?? `${value}/${total}`}</span>
-          </>
-        )}
-      </div>
+        );
+      })}
+    </span>
+  );
+}
+
+/** Scroll a problem's row into view and flag it. */
+export const toRow = (id: string) => {
+  const row = document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: "center", behavior: "smooth" });
+  row.classList.remove("flash");
+  void row.offsetWidth; // restart the animation
+  row.classList.add("flash");
+};
+
+/** The big count at the top of a sheet. */
+export function Count({ done, total }: { done: number; total: number }) {
+  return (
+    <div className="count-big" aria-label={`${done} of ${total} solved`}>
+      <b>{done}</b>
+      <span>of {total} solved</span>
     </div>
   );
 }
 
-// short labels for the sheet "glyph" bubbles
-const GLYPHS: Record<string, string> = {
-  greedy: "Gr", constructive: "Con", binsearch: "BS", prefix: "PS", twoptr: "2P", bits: "01", math: "Ma", numtheory: "NT",
-  combi: "nCr", dp: "DP", graphs: "BFS", trees: "Tr", dsu: "DSU", shortest: "SP", ds: "Seg", strings: "Str", games: "GT",
-  interactive: "?!", d2b: "B", d2c: "C", d2d: "D", d2e: "E", fresh: "New",
-  impl: "Sim", brute: "BF", sorting: "Srt", greedy0: "Gr", strbasic: "abc", mathbasic: "+×", d34: "ABC",
-};
-export function Glyph({ id, title }: { id: string; title?: string }) {
-  const g = GLYPHS[id] ?? (title ?? id).slice(0, 2);
+/** A modal built on the browser's own dialog: focus stays inside, Escape and a click outside close it. */
+export function Dialog({ open, onClose, label, className = "", children }: { open: boolean; onClose: () => void; label: string; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d || !open) return;
+    if (!d.open) d.showModal();
+    return () => d.close();
+  }, [open]);
+  if (!open) return null;
   return (
-    <span className={`glyph ${g.length > 2 ? "long" : ""}`} aria-hidden="true">
-      {g}
-    </span>
+    <dialog
+      ref={ref}
+      className={`dialog ${className}`}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="dialog-body">{children}</div>
+    </dialog>
   );
 }
 
@@ -111,24 +136,25 @@ export function ago(ms: number) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
-export function SyncPill() {
+/** Codeforces connection, one line: who, how fresh, and a sync button. */
+export function SyncLine() {
   const st = useStore();
-  if (!st.handle) {
+  if (!st.handle)
     return (
-      <a className="btn sm" href="#/settings">
-        <Icon name="sync" size={15} /> Connect Codeforces
+      <a className="foot-row" href="#/settings">
+        <Icon name="sync" size={16} />
+        <span className="grow">Connect Codeforces</span>
       </a>
     );
-  }
   const r = st.sync?.user.rating;
   return (
-    <div className="sync-pill" style={rk(r)}>
-      <div style={{ minWidth: 0 }}>
-        <div className="who">{st.handle}</div>
-        <div className="when">{st.syncing ? `Syncing ${st.syncing.toLowerCase()}…` : st.sync ? `Synced ${ago(st.sync.at)}` : "Not synced yet"}</div>
-      </div>
+    <div className="foot-row" style={rk(r)}>
+      <span className="grow">
+        <span className="who">{st.handle}</span>
+        <span className="when">{st.syncing ? `Syncing ${st.syncing.toLowerCase()}…` : st.sync ? `Synced ${ago(st.sync.at)}` : "Not synced yet"}</span>
+      </span>
       <button
-        className={`btn sm icon-only ghost ${st.syncing ? "spin" : ""}`}
+        className={`act ${st.syncing ? "spin" : ""}`}
         onClick={() => st.runSync().then((ok) => ok && st.toast("Synced with Codeforces"))}
         disabled={!!st.syncing}
         title="Sync now"

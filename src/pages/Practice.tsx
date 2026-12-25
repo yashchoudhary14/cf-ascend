@@ -65,7 +65,7 @@ export function Practice() {
         <div>
           <h1>Practice</h1>
           <p className="muted">
-            Run a timed mock round that checks your submissions live and estimates the rating you performed at, or pull problems from all of Codeforces.
+            Run a timed mock round, or pull problems from all of Codeforces. Mock rounds watch your submissions and estimate the rating you performed at.
           </p>
         </div>
       </div>
@@ -102,8 +102,8 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
   };
 
   return (
-    <section className="panel">
-      <div className="panel-head">
+    <section className="sec">
+      <div className="sec-head">
         <h2>Smart pick</h2>
         <span className="small faint">{u ? `${pool.length.toLocaleString()} problems match` : ""}</span>
       </div>
@@ -141,13 +141,12 @@ function SmartPick({ u, err, retry }: { u: Universe | null; err: string | null; 
           <input type="checkbox" checked={hideSolved} onChange={(e) => setHideSolved(e.target.checked)} /> Skip solved
         </label>
         <button className="btn primary" onClick={roll} disabled={!u || pool.length === 0}>
-          <Icon name="dice" size={16} />
           {picks.length ? "Pick again" : "Pick 6 problems"}
         </button>
       </div>
       {weak.length > 0 && (
         <div className="row-flex" style={{ marginTop: 14 }}>
-          <span className="small muted">Your weak spots:</span>
+          <span className="small muted">Your weak spots</span>
           {weak.map((w) => (
             <button key={w.tag} className={`chip ${tag === w.tag ? "on" : ""}`} onClick={() => setTag(tag === w.tag ? "" : w.tag)}>
               {w.tag}
@@ -205,31 +204,30 @@ function MockSetup({ u }: { u: Universe | null }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   return (
-    <section className="panel">
-      <div className="panel-head">
+    <section className="sec">
+      <div className="sec-head">
         <h2>Mock round</h2>
         <span className="small faint">{st.handle ? "Accepted submissions are detected automatically" : "Connect a handle to auto-detect solves"}</span>
       </div>
-      <div className="mock-grid">
+      <ul className="presets">
         {PRESETS(level).map((p) => (
-          <div key={p.id} className="mock-card">
-            <h3>{p.title}</h3>
-            <p className="small muted">{p.note}</p>
-            <div className="row-flex">
+          <li key={p.id}>
+            <span className="p-t">
+              <h3>{p.title}</h3>
+              <span className="small muted">{p.note}</span>
+            </span>
+            <span className="p-r">
               {p.ratings.map((r, k) => (
                 <RatingChip key={k} r={r} />
               ))}
-            </div>
-            <div className="row-flex" style={{ marginTop: "auto", justifyContent: "space-between" }}>
-              <span className="small faint">{fmtDuration(p.minutes * 60)}</span>
-              <button className="btn sm primary" disabled={!u} onClick={() => start(p.ratings, p.minutes)}>
-                <Icon name="timer" size={15} />
-                Start round
-              </button>
-            </div>
-          </div>
+            </span>
+            <span className="small muted p-m">{fmtDuration(p.minutes * 60)}</span>
+            <button className="btn" disabled={!u} onClick={() => start(p.ratings, p.minutes)}>
+              Start round
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
       <p className="tiny faint" style={{ marginTop: 12 }}>
         {u
           ? "Problems come from rounds of the last six years, skipping anything in your sheets or already attempted, so the round stays unspoiled."
@@ -300,8 +298,8 @@ function MockRunning() {
 
   const letters = "ABCDEFGH";
   return (
-    <section className="panel">
-      <div className="panel-head">
+    <section className="sec">
+      <div className="sec-head">
         <h2>Mock round in progress</h2>
         <div className="row-flex">
           {st.handle && (
@@ -318,7 +316,7 @@ function MockRunning() {
         {fmtDuration(left, true)}
       </div>
       <p className="small muted" style={{ margin: "6px 0 18px" }}>
-        {mock.problems.filter((p) => p.solvedAt).length} of {mock.problems.length} solved · ratings stay hidden until the round ends
+        {mock.problems.filter((p) => p.solvedAt).length} of {mock.problems.length} solved. Ratings stay hidden until the round ends.
       </p>
       <div className="mock-grid">
         {mock.problems.map((p, k) => (
@@ -340,7 +338,7 @@ function MockRunning() {
                 )
               )}
             </div>
-            <a href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer">
+            <a className="mock-name" href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer">
               {p.n}
             </a>
             <a className="btn sm" style={{ marginTop: "auto" }} href={`https://codeforces.com/problemset/problem/${p.c}/${p.i}`} target="_blank" rel="noreferrer">
@@ -359,8 +357,8 @@ function MockHistory() {
   const solvedN = last ? last.problems.filter((p) => p.solvedAt).length : 0;
   const perf = last ? performance(last.problems.map((p) => p.r), solvedN) : null;
   return (
-    <section className="panel">
-      <div className="panel-head">
+    <section className="sec">
+      <div className="sec-head">
         <h2>{last ? "Last round" : "Past rounds"}</h2>
         {last && (
           <button className="btn sm ghost" onClick={() => st.set({ mock: null })}>
@@ -398,10 +396,10 @@ function MockHistory() {
           <div key={h.at} className="pick" style={{ gridTemplateColumns: "1fr auto auto" }}>
             <span>{new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
             <span className="small muted">
-              avg {h.avgRating} · {fmtDuration(h.durationMin * 60)}
+              average {h.avgRating}, {fmtDuration(h.durationMin * 60)}
               {h.perf ? (
                 <>
-                  {" "}· performed at <b style={{ ...rk(h.perf), color: "var(--rk)" }}>{h.perf}</b>
+                  {", "}performed at <b style={{ ...rk(h.perf), color: "var(--rk)" }}>{h.perf}</b>
                 </>
               ) : null}
             </span>

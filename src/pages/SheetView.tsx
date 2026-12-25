@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow } from "../components/ProblemRow";
-import { Glyph, Ring, rk, sectionTitle } from "../components/ui";
+import { Count, Marks, rk, sectionTitle, sheetName, toRow } from "../components/ui";
 import { CONTESTS, PROBLEMS, editorialUrl, problemUrl, sheetById } from "../lib/data";
 import { RESOURCES } from "../lib/resources";
 import { href } from "../lib/router";
 import { useStore, type Status } from "../lib/store";
-import { mastery } from "../lib/trainer";
 
 type Filter = "all" | Status | "starred";
 type Sort = "order" | "rating" | "newest" | "popular";
@@ -98,7 +97,7 @@ export function SheetView({ id }: { id: string }) {
   if (!sheet) {
     return (
       <div className="page">
-        <div className="panel empty">
+        <div className="empty">
           This sheet doesn't exist.
           <a className="btn" href={href("sheets")}>
             Back to all sheets
@@ -118,8 +117,6 @@ export function SheetView({ id }: { id: string }) {
   const resources = RESOURCES[sheet.id];
   const nextOpen = sheet.problems.find((pid) => st.status(pid) !== "solved");
   const isLadder = sheet.section.id === "ladder";
-  const avg = Math.round(sheet.problems.reduce((a, pid) => a + PROBLEMS[pid].r, 0) / total);
-  const m = mastery(counts.solved / total);
 
   return (
     <div className="page">
@@ -129,46 +126,38 @@ export function SheetView({ id }: { id: string }) {
         <span>{sectionTitle(sheet.section)}</span>
       </div>
 
-      <div className="sheet-hero" style={rk(isLadder ? Number(sheet.title) : avg)}>
+      <div className="sheet-hero" style={isLadder ? rk(Number(sheet.title)) : undefined}>
         <div style={{ minWidth: 0 }}>
-          <div className="row-flex" style={{ gap: 14, flexWrap: "nowrap" }}>
-            {!isLadder && <Glyph id={sheet.id} title={sheet.title} />}
-            <h1 className={isLadder ? "lv" : undefined}>{isLadder ? `${sheet.title} ladder` : sheet.title}</h1>
-          </div>
-          <p className="muted" style={{ marginTop: 10, maxWidth: "66ch" }}>
-            {sheet.subtitle}. {TIPS[sheet.section.id]}
+          <h1 className={isLadder ? "lv" : undefined}>{isLadder ? `${sheet.title} ladder` : sheetName(sheet)}</h1>
+          <p className="lede">
+            {sheet.subtitle}. {TIPS[sheet.section.id] ?? TIPS.topics}
           </p>
-          <div className="row-flex" style={{ marginTop: 16 }}>
-            {nextOpen && (
-              <>
-                <a className="btn primary" href={problemUrl(PROBLEMS[nextOpen])} target="_blank" rel="noreferrer">
-                  {counts.solved === 0 ? "Start with" : "Continue with"} {PROBLEMS[nextOpen].n}
-                </a>
-                <button className="btn" onClick={() => st.startTimer(nextOpen, PROBLEMS[nextOpen].n, problemUrl(PROBLEMS[nextOpen]))} disabled={st.timer?.id === nextOpen}>
-                  <Icon name="timer" size={16} /> {st.timer?.id === nextOpen ? "Timing" : "Time it"}
-                </button>
-              </>
-            )}
-            <span className="chip">{m.label}</span>
-          </div>
+          {nextOpen && (
+            <div className="row-flex" style={{ marginTop: 18 }}>
+              <a className="btn primary lg" href={problemUrl(PROBLEMS[nextOpen])} target="_blank" rel="noreferrer">
+                {counts.solved === 0 ? "Start with" : "Continue with"} {PROBLEMS[nextOpen].n}
+              </a>
+              <button className="btn lg" onClick={() => st.startTimer(nextOpen, PROBLEMS[nextOpen].n, problemUrl(PROBLEMS[nextOpen]))} disabled={st.timer?.id === nextOpen}>
+                <Icon name="timer" size={16} /> {st.timer?.id === nextOpen ? "Timing" : "Time it"}
+              </button>
+            </div>
+          )}
         </div>
-        <Ring value={counts.solved} total={total} size={120} color={isLadder ? "var(--rk)" : "var(--accent)"} />
+        <Count done={counts.solved} total={total} />
       </div>
 
+      <Marks ids={sheet.problems} className="big" onPick={toRow} />
+
       {resources && (
-        <section className="panel" style={{ padding: 16 }}>
-          <div className="learn">
-            <span className="small" style={{ fontWeight: 500, marginRight: 4 }}>
-              Learn it first
-            </span>
-            {resources.map((r) => (
-              <a key={r.url} href={r.url} target="_blank" rel="noreferrer">
-                {r.title}
-                <span className="kind">{r.kind}</span>
-              </a>
-            ))}
-          </div>
-        </section>
+        <div className="unit-res">
+          <span className="muted">Learn it first:</span>
+          {resources.map((r) => (
+            <a key={r.url} href={r.url} target="_blank" rel="noreferrer" title={r.kind}>
+              {r.title}
+              <Icon name="external" size={13} />
+            </a>
+          ))}
+        </div>
       )}
 
       <div className="toolbar">
@@ -207,7 +196,7 @@ export function SheetView({ id }: { id: string }) {
           aria-pressed={!st.settings.hideTags}
         >
           <Icon name={st.settings.hideTags ? "eyeoff" : "eye"} size={15} />
-          Show tags
+          Topic tags
         </button>
         <button className="btn ghost icon-only kb-btn" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={showKeys}>
           <Icon name="keyboard" size={17} />
@@ -218,20 +207,20 @@ export function SheetView({ id }: { id: string }) {
         <div className="row-flex" aria-label="Filter by tag">
           {topTags.map(([t, n]) => (
             <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t}>
-              {t} <span style={{ opacity: 0.6 }}>{n}</span>
+              {t} <span className="n">{n}</span>
             </button>
           ))}
         </div>
       )}
 
       {rows.length === 0 ? (
-        <div className="panel empty">
+        <div className="empty">
           {filter === "starred" ? "Nothing saved from this sheet yet. Use the star on a problem to add it to your revision list." : "No problems match these filters."}
         </div>
       ) : (
         <div className="ptable">
           {rows.map((p, k) => (
-            <ProblemRow key={p.id} p={p} n={p.n0} active={k === cursor} />
+            <ProblemRow key={p.id} p={p} n={p.n0} active={k === cursor} next={p.id === nextOpen} />
           ))}
         </div>
       )}

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AccountProvider } from "./lib/account";
 import { StoreProvider } from "./lib/store";
+import "@fontsource-variable/instrument-sans/wdth.css";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(

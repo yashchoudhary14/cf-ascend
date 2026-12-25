@@ -1,4 +1,5 @@
 // The Learn section: a setup guide and short lessons for people new to competitive programming.
+import { Code } from "../components/Code";
 import { Icon } from "../components/Icon";
 import { groups, lessons, type Block } from "../lib/learn";
 import { href } from "../lib/router";
@@ -74,7 +75,7 @@ function LessonBlock({ block, copy }: { block: Block; copy: (code: string) => vo
             </button>
           </div>
           <pre tabIndex={0}>
-            <code>{block.code}</code>
+            {block.lang.startsWith("C++") ? <Code code={block.code} /> : <code>{block.code}</code>}
           </pre>
         </div>
       );
@@ -93,7 +94,7 @@ export function Learn({ id }: { id?: string }) {
         <div className="page-head">
           <div>
             <h1>Learn</h1>
-            <p className="muted">New to competitive programming? Start here. Set up C++, make your first submission, then learn how to practise so your rating moves.</p>
+            <p className="muted">New to competitive programming? Start here. Set up C++, make your first submission, then learn how to practise.</p>
           </div>
           <div className="learn-progress">
             <span className="small faint">
@@ -110,8 +111,8 @@ export function Learn({ id }: { id?: string }) {
         {groups.map((group) => {
           const items = lessons.filter((l) => l.group === group);
           return (
-            <section key={group}>
-              <div className="panel-head">
+            <section key={group} className="sec">
+              <div className="sec-head">
                 <h2>{group}</h2>
                 <span className="small faint">
                   {items.filter((l) => done(l.id)).length} of {items.length} done
@@ -151,7 +152,7 @@ export function Learn({ id }: { id?: string }) {
   if (index < 0)
     return (
       <div className="page">
-        <div className="panel empty">
+        <div className="empty">
           That lesson doesn't exist.{" "}
           <a className="textlink" href={href("learn")}>
             See all lessons
@@ -198,12 +199,12 @@ export function Learn({ id }: { id?: string }) {
         ))}
       </div>
       <footer className="learn-foot">
-        <button className={`btn${isDone ? " is-done" : ""}`} aria-pressed={isDone} onClick={toggle}>
+        <button className={`btn lg${isDone ? " is-done" : ""}`} aria-pressed={isDone} onClick={toggle}>
           <Icon name="check" size={15} />
           {isDone ? "Done" : "Mark as done"}
         </button>
         {next ? (
-          <a className="btn primary" href={lessonHref(next.id)}>
+          <a className="btn primary lg" href={lessonHref(next.id)}>
             Next: {next.title}
           </a>
         ) : (

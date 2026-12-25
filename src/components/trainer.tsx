@@ -3,7 +3,7 @@ import { BADGES, computeBadgeCtx, type Badge } from "../lib/trainer";
 import { EXTRAS } from "../lib/extras";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
-import { Bar, fmtDuration, useNow } from "./ui";
+import { fmtDuration, useNow } from "./ui";
 
 /** Floating clock while a problem is being timed. */
 export function TimerDock() {
@@ -74,17 +74,22 @@ export function BadgeWatcher() {
   return null;
 }
 
-export function Medal({ b, showHow = true }: { b: BadgeState; showHow?: boolean }) {
+export function Medal({ b }: { b: BadgeState }) {
   return (
-    <div className={`medal ${b.done ? "" : "locked"}`} style={{ "--rk": `var(--rk-${b.hue})` } as CSSProperties} title={b.how}>
-      <span className="medal-face">
-        <Icon name={b.icon} size={17} />
-      </span>
+    <li className={`medal ${b.done ? "earned" : ""}`} style={{ "--rk": `var(--rk-${b.hue})` } as CSSProperties}>
+      <Icon name={b.icon} size={18} />
       <span className="medal-body">
-        <span className="medal-title">{b.title}</span>
-        {showHow && <span className="medal-how">{b.how}</span>}
-        {!b.done && b.t > 1 && <Bar value={b.v} total={b.t} thin />}
+        <span className="medal-title">
+          {b.title}
+          {b.done && <span className="sr-only">, earned</span>}
+        </span>
+        <span className="medal-how">{b.how}</span>
       </span>
-    </div>
+      {!b.done && b.t > 1 && (
+        <span className="medal-n">
+          {Math.min(b.v, b.t)}/{b.t}
+        </span>
+      )}
+    </li>
   );
 }

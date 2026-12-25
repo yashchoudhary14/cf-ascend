@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAccount } from "../lib/account";
 import { href } from "../lib/router";
-import { ago } from "./ui";
+import { Icon } from "./Icon";
+import { BrandMark, Dialog, ago } from "./ui";
 
 function Avatar({ name, photo }: { name: string; photo: string | null }) {
   return photo ? <img src={photo} alt="" referrerPolicy="no-referrer" /> : <span className="initial">{name.slice(0, 1).toUpperCase()}</span>;
@@ -13,28 +14,29 @@ function saveText(save: string, savedAt: number | null) {
   return savedAt ? `Saved ${ago(savedAt)}` : "Synced";
 }
 
-// Rail footer: sign-in prompt or the signed-in person.
-export function AccountChip() {
+// Rail footer and phone menu: the sign-in prompt or the signed-in person.
+export function AccountChip({ onUse }: { onUse?: () => void }) {
   const a = useAccount();
   if (!a.enabled || a.phase === "loading" || a.phase === "off") return null;
   if (a.phase === "out" || !a.user)
     return (
-      <button className="account account-cta" onClick={a.openSignIn}>
-        <span className="initial" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
-          </svg>
-        </span>
-        <span style={{ minWidth: 0, textAlign: "left" }}>
+      <button
+        className="foot-row"
+        onClick={() => {
+          onUse?.();
+          a.openSignIn();
+        }}
+      >
+        <span className="grow">
           <span className="who">Sign in</span>
-          <span className="when">Keep progress on every device</span>
+          <span className="when">Save progress to an account</span>
         </span>
       </button>
     );
   return (
-    <a className="account" href={href("settings")} title={a.user.email}>
+    <a className="foot-row" href={href("settings")} title={a.user.email} onClick={onUse}>
       <Avatar name={a.user.name} photo={a.user.photo} />
-      <span style={{ minWidth: 0 }}>
+      <span className="grow">
         <span className="who">{a.user.name}</span>
         <span className={`when ${a.save === "error" ? "warn" : ""}`}>{saveText(a.save, a.savedAt)}</span>
       </span>
@@ -68,13 +70,12 @@ export function SignInDialog() {
     setMsg(null);
     setBusy(false);
     requestAnimationFrame(() => first.current?.focus());
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && a.closeSignIn();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   }, [a.dialog]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!a.dialog) return null;
-
+  const go = (m: typeof mode) => {
+    setMode(m);
+    setMsg(null); // the last attempt's message belongs to the last form
+  };
   const run = async (fn: () => Promise<string | null>, okText?: string) => {
     setBusy(true);
     setMsg(null);
@@ -93,11 +94,16 @@ export function SignInDialog() {
 
   const title = mode === "up" ? "Create an account" : mode === "reset" ? "Reset your password" : "Sign in";
   return (
-    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && a.closeSignIn()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+    <Dialog open={a.dialog} onClose={a.closeSignIn} label={title} className="signin">
+        <div className="signin-head">
+          <BrandMark size={36} />
+          <button className="act" onClick={a.closeSignIn} aria-label="Close">
+            <Icon name="x" size={18} />
+          </button>
+        </div>
         <div>
-          <h2 id="signin-title">{title}</h2>
-          <p className="small muted" style={{ marginTop: 4 }}>
+          <h2>{title}</h2>
+          <p className="muted" style={{ marginTop: 6 }}>
             {mode === "reset" ? "We'll email you a link to choose a new one." : "Your solves, notes, stars and settings follow you to any device."}
           </p>
         </div>
@@ -140,21 +146,20 @@ export function SignInDialog() {
         <div className="row-flex" style={{ justifyContent: "space-between" }}>
           {mode === "in" ? (
             <>
-              <button className="textlink" onClick={() => setMode("up")}>
+              <button className="textlink" onClick={() => go("up")}>
                 Create an account
               </button>
-              <button className="textlink" onClick={() => setMode("reset")}>
+              <button className="textlink" onClick={() => go("reset")}>
                 Forgot password?
               </button>
             </>
           ) : (
-            <button className="textlink" onClick={() => setMode("in")}>
+            <button className="textlink" onClick={() => go("in")}>
               {mode === "up" ? "Have an account? Sign in" : "Back to sign in"}
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -163,8 +168,8 @@ export function AccountSettings() {
   const a = useAccount();
   if (!a.enabled)
     return (
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Account</h2>
         </div>
         <p className="small muted" style={{ maxWidth: "62ch" }}>
@@ -173,19 +178,18 @@ export function AccountSettings() {
       </section>
     );
   return (
-    <section className="panel" id="account">
-      <div className="panel-head">
+    <section className="sec" id="account">
+      <div className="sec-head">
         <h2>Account</h2>
       </div>
       {a.phase === "in" && a.user ? (
         <div className="row-flex" style={{ justifyContent: "space-between", gap: 16 }}>
-          <div className="account" style={{ border: 0, padding: 0 }}>
+          <div className="account">
             <Avatar name={a.user.name} photo={a.user.photo} />
             <span style={{ minWidth: 0 }}>
               <span className="who">{a.user.name}</span>
-              <span className="when">
-                {a.user.email} · {saveText(a.save, a.savedAt)}
-              </span>
+              <span className="when">{a.user.email}</span>
+              <span className="when">{saveText(a.save, a.savedAt)}</span>
             </span>
           </div>
           <button className="btn sm" onClick={a.signOut}>
@@ -197,7 +201,7 @@ export function AccountSettings() {
           <p className="small muted" style={{ maxWidth: "52ch" }}>
             Sign in to save your solves, notes, stars, timings and settings to your account and pick up on any device.
           </p>
-          <button className="btn primary sm" onClick={a.openSignIn} disabled={a.phase === "loading"}>
+          <button className="btn primary" onClick={a.openSignIn} disabled={a.phase === "loading"}>
             Sign in
           </button>
         </div>

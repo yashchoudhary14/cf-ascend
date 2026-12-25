@@ -14,7 +14,7 @@ export const extraRow = (id: string): RowProblem => ({ id, c: 0, i: "", n: EXTRA
 
 const FEEL: Record<Feel, string> = { 1: "Easy", 2: "Fine", 3: "Hard" };
 
-export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; active?: boolean; hint?: string }) {
+export function ProblemRow({ p, n, active, next, hint }: { p: RowProblem; n?: number; active?: boolean; next?: boolean; hint?: string }) {
   const st = useStore();
   const ext = EXTRAS[p.id]; // set for CSES and LeetCode problems
   const status = st.status(p.id);
@@ -22,6 +22,7 @@ export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; 
   const [showTags, setShowTags] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [draft, setDraft] = useState(st.notes[p.id] ?? "");
+  const [tools, setTools] = useState(false); // phones: the row's tools stay folded until asked for
   const [pop, setPop] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const starred = !!st.starred[p.id];
@@ -60,7 +61,7 @@ export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; 
   }, [status, at]);
 
   return (
-    <div className={`prow ${status} ${active ? "kb" : ""}`} ref={rowRef} data-id={p.id}>
+    <div className={`prow ${status} ${active ? "kb" : ""} ${next ? "next" : ""} ${tools ? "open" : ""}`} ref={rowRef} data-id={p.id}>
       <button
         className={`status ${status} ${pop ? "pop" : ""}`}
         onClick={onStatus}
@@ -76,14 +77,20 @@ export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; 
         </a>
         <div className="pmeta">
           {ext ? (
-            <span>{ext.where}</span>
+            <span>{ext.where.replace(" · ", ", ")}</span>
           ) : (
-            <span title={cname}>
-              {p.c}
-              {p.i}
-              {cname ? ` · ${shortContest(cname)}` : ""}
-              {year ? ` · ${year}` : ""}
-            </span>
+            <>
+              <span>
+                {p.c}
+                {p.i}
+              </span>
+              {cname && (
+                <span title={cname}>
+                  {shortContest(cname)}
+                  {year ? `, ${year}` : ""}
+                </span>
+              )}
+            </>
           )}
           {hint && <span className="hint">{hint}</span>}
           {time !== undefined && (
@@ -148,6 +155,9 @@ export function ProblemRow({ p, n, active, hint }: { p: RowProblem; n?: number; 
       ) : (
         <span />
       )}
+      <button className="act fold" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={`Timer, editorial, notes and more for ${p.n}`}>
+        <Icon name="more" size={19} />
+      </button>
       <div className="acts">
         <button
           className={`act ${timing ? "live" : ""}`}

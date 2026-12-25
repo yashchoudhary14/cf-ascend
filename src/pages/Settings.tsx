@@ -3,12 +3,13 @@ import { AccountSettings } from "../components/Account";
 import { CoachSettings } from "../components/Coach";
 import { Icon } from "../components/Icon";
 import { Toggle, ago } from "../components/ui";
+import { useAccount } from "../lib/account";
 import { GENERAL_RESOURCES } from "../lib/resources";
-import { href } from "../lib/router";
 import { exportProgress, importProgress, useStore } from "../lib/store";
 
 export function Settings() {
   const st = useStore();
+  const account = useAccount();
   const [handle, setHandle] = useState(st.handle);
   const [friend, setFriend] = useState("");
   const [goal, setGoal] = useState(st.settings.goal?.toString() ?? "");
@@ -25,33 +26,15 @@ export function Settings() {
   };
 
   return (
-    <div className="page narrow">
-      <div className="more-grid">
-        {[
-          ["plan", "Plan", "check"],
-          ["dsa", "Interview DSA", "tree"],
-          ["roadmap", "Roadmap", "map"],
-          ["learn", "Learn", "book"],
-          ["contests", "Contests", "calendar"],
-          ["insights", "Insights", "chart"],
-          ["templates", "Templates", "code"],
-        ].map(([p, label, icon]) => (
-          <a key={p} href={href(p)}>
-            <span className="nav-ico">
-              <Icon name={icon} size={18} />
-            </span>
-            {label}
-          </a>
-        ))}
-      </div>
+    <div className="page settings">
       <div className="page-head">
         <h1>Settings</h1>
       </div>
 
       <AccountSettings />
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Codeforces account</h2>
           {st.sync && <span className="small faint">Last synced {ago(st.sync.at)}</span>}
         </div>
@@ -68,8 +51,8 @@ export function Settings() {
           <label htmlFor="s-handle">Handle</label>
           <div className="row-flex" style={{ flexWrap: "nowrap" }}>
             <input id="s-handle" className="input" style={{ flex: 1 }} value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="Your Codeforces handle" spellCheck={false} autoComplete="off" />
-            <button className={`btn primary ${st.syncing ? "spin" : ""}`} disabled={!!st.syncing}>
-              <Icon name="sync" size={16} /> {st.syncing ? "Syncing" : "Save and sync"}
+            <button className="btn primary" disabled={!!st.syncing}>
+              {st.syncing ? "Syncing…" : "Save and sync"}
             </button>
           </div>
           {st.syncError ? <span className="error">{st.syncError}</span> : <span className="help">Accepted submissions mark problems solved across every sheet. Syncs on its own when you open the app.</span>}
@@ -91,8 +74,8 @@ export function Settings() {
 
       <CoachSettings />
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Goals</h2>
         </div>
         <form
@@ -127,12 +110,12 @@ export function Settings() {
             <input id="daily" className="input" type="number" min={1} max={20} style={{ width: 160 }} value={daily} onChange={(e) => setDaily(e.target.value)} />
             <button className="btn">Save daily goal</button>
           </div>
-          <span className="help">Two a day is plenty if you give each one a real try. The Today card fills up as you solve.</span>
+          <span className="help">Two a day is plenty if you give each one a real try. Home shows one mark for each.</span>
         </form>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Friends</h2>
           <span className="small faint">{st.friends.length}/5</span>
         </div>
@@ -176,8 +159,8 @@ export function Settings() {
         )}
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Display</h2>
         </div>
         <div className="switch">
@@ -203,12 +186,12 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Your data</h2>
         </div>
         <p className="small muted" style={{ marginBottom: 14 }}>
-          Progress, notes and saved problems live in this browser. Export a backup to move them to another device.
+          {account.phase === "in" ? "Everything here is also saved to your account. A backup file is an extra copy you keep yourself." : "Progress, notes and saved problems live in this browser. Export a backup to move them to another device."}
         </p>
         <div className="row-flex">
           <button className="btn" onClick={download}>
@@ -247,15 +230,15 @@ export function Settings() {
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Free resources</h2>
         </div>
-        <div className="learn">
+        <div className="unit-res">
           {GENERAL_RESOURCES.map((r) => (
-            <a key={r.url} href={r.url} target="_blank" rel="noreferrer">
+            <a key={r.url} href={r.url} target="_blank" rel="noreferrer" title={r.kind}>
               {r.title}
-              <span className="kind">{r.kind}</span>
+              <Icon name="external" size={13} />
             </a>
           ))}
         </div>

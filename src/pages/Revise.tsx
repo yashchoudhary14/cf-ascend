@@ -37,34 +37,34 @@ export function Revise() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>Revise and upsolve</h1>
+          <h1>Revise</h1>
           <p className="muted">
             Problems you tried and didn't get, and problems you saved to re-solve. Each time you mark one revised, the next review moves further out: 3, 7, 14, 30, then 60 days.
           </p>
         </div>
       </div>
 
-      <section className="section-block">
-        <header>
+      <section className="sec">
+        <div className="sec-head">
           <div>
             <h2>Upsolve</h2>
-            <p className="small muted" style={{ marginTop: 4 }}>
+            <p className="small muted">
               Tried on Codeforces, never accepted. Most recent first.
             </p>
           </div>
           <span className="small faint">
-            {ups.length} problems
+            {ups.length} {ups.length === 1 ? "problem" : "problems"}
           </span>
-        </header>
+        </div>
         {!st.sync ? (
-          <div className="panel empty">
+          <div className="empty">
             Connect your Codeforces handle and every problem you tried but didn't solve lands here.
             <a className="btn" href={href("settings")}>
               Connect in Settings
             </a>
           </div>
         ) : ups.length === 0 ? (
-          <div className="panel empty">Nothing to upsolve. Every problem you've tried is accepted.</div>
+          <div className="empty">Nothing to upsolve. Every problem you've tried is accepted.</div>
         ) : (
           <div className="ptable">
             {shownUps.map((u) => (
@@ -74,7 +74,7 @@ export function Revise() {
               </div>
             ))}
             {ups.length > shownUps.length && (
-              <button className="btn ghost" onClick={() => setAllUp(true)}>
+              <button className="btn ghost more" onClick={() => setAllUp(true)}>
                 Show all {ups.length}
               </button>
             )}
@@ -82,15 +82,15 @@ export function Revise() {
         )}
       </section>
 
-      <section className="section-block">
-        <header>
+      <section className="sec">
+        <div className="sec-head">
           <h2>Due now</h2>
           <span className="small faint">
-            {due.length} problems
+            {due.length} {due.length === 1 ? "problem" : "problems"}
           </span>
-        </header>
+        </div>
         {due.length === 0 ? (
-          <div className="panel empty">
+          <div className="empty">
             {entries.length ? "Nothing due today. Next one is " + inDays(later[0][1]) + "." : "No saved problems yet. Use the star on any problem you want to re-solve later, or rate a solve as Hard."}
             {!entries.length && (
               <a className="btn" href={href("sheets")}>
@@ -104,7 +104,7 @@ export function Revise() {
               <div className="pwrap" key={id}>
                 <ProblemRow p={problemFromId(id, st.sync?.tried?.[id])} />
                 <div className="prow-foot">
-                  <span>Revised {st.revCount[id] || 0} times</span>
+                  <span>{!st.revCount[id] ? "Not revised yet" : st.revCount[id] === 1 ? "Revised once" : `Revised ${st.revCount[id]} times`}</span>
                   <button
                     className="btn sm primary"
                     onClick={() => {
@@ -122,13 +122,13 @@ export function Revise() {
       </section>
 
       {later.length > 0 && (
-        <section className="section-block">
-          <header>
+        <section className="sec">
+          <div className="sec-head">
             <h2>Coming up</h2>
             <span className="small faint">
-              {later.length} problems
+              {later.length} {later.length === 1 ? "problem" : "problems"}
             </span>
-          </header>
+          </div>
           <div className="ptable">
             {later.map(([id, t]) => (
               <div className="pwrap" key={id}>
@@ -141,13 +141,13 @@ export function Revise() {
       )}
 
       {noted.length > 0 && (
-        <section className="section-block">
-          <header>
+        <section className="sec">
+          <div className="sec-head">
             <h2>Your notes</h2>
             <span className="small faint">
-              {noted.length} notes
+              {noted.length} {noted.length === 1 ? "note" : "notes"}
             </span>
-          </header>
+          </div>
           <div className="ptable">
             {noted.map((id) => (
               <div className="pwrap" key={id}>

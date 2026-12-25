@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { ProblemRow, extraRow } from "../components/ProblemRow";
-import { Bar, RatingChip, rk } from "../components/ui";
-import { PROBLEMS, problemUrl } from "../lib/data";
+import { RatingChart } from "../components/charts";
+import { rk } from "../components/ui";
+import { PROBLEMS } from "../lib/data";
 import { EXTRAS } from "../lib/extras";
 import { CHECKPOINTS, PLAN, itemDone, planQueue, shortDate, weekDates, weekIndex, type PlanItem } from "../lib/plan";
 import { useStore } from "../lib/store";
@@ -24,79 +25,106 @@ export function Plan() {
       return n;
     });
 
+  const weekState = PLAN.map((w, i) => {
+    const must = w.items.filter((x) => !x.stretch);
+    const done = must.filter((x) => itemDone(x, st.status, st.learned)).length;
+    return { done, total: must.length, state: done === must.length ? "done" : i === cur ? "current" : "" };
+  });
+  const jump = (i: number) => {
+    setOpen((o) => new Set(o).add(i));
+    requestAnimationFrame(() => document.getElementById(`week-${PLAN[i].n}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+
   return (
-    <div className="page path-page">
-      <header className="path-hero">
-        <div className="path-range">
-          Week {PLAN[cur].n} of {PLAN.length}, {weekDates(PLAN[cur])}
-        </div>
-        <h1>Plan</h1>
-        <p className="muted">CSES, handbook chapters, ladders, contests and interview DSA in one order, week by week.</p>
-        <div className="path-progress">
-          <Bar value={all.length - queue.length} total={all.length} />
-          <span className="small muted">
-            {all.length - queue.length} of {all.length} plan problems solved. {behind ? `${behind} open up to this week.` : "You're up to date."}
-          </span>
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1>Plan</h1>
+          <p className="muted">
+            Week {PLAN[cur].n} of {PLAN.length}: {PLAN[cur].title}. {all.length - queue.length} of {all.length} plan problems solved
+            {behind ? `, ${behind} open from earlier weeks.` : ", and nothing left over from earlier weeks."}
+          </p>
         </div>
       </header>
 
       <Targets />
 
-      <section>
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Do these next</h2>
           <span className="small faint">Oldest unfinished first</span>
         </div>
         {next.length ? (
           <div className="ptable">
-            {next.map((q) => (
-              <ProblemRow key={q.id} p={planRow(q.id)} hint={`Week ${q.week}`} />
+            {next.map((q, k) => (
+              <ProblemRow key={q.id} p={planRow(q.id)} hint={`Week ${q.week}`} next={k === 0} />
             ))}
           </div>
         ) : (
-          <div className="panel empty">Every problem in the plan is solved.</div>
+          <div className="empty">Every problem in the plan is solved.</div>
         )}
       </section>
 
-      <section>
-        <div className="panel-head">
-          <h2>Weeks</h2>
-          <span className="small faint">CSES and LeetCode solves are ticked by hand. Codeforces ticks itself.</span>
+      <section className="sec">
+        <div className="sec-head">
+          <div>
+            <h2>Weeks</h2>
+            <p className="small muted">Codeforces solves tick themselves. Tick CSES, LeetCode and reading by hand.</p>
+          </div>
+        </div>
+        <div className="weekbar">
+          {PLAN.map((w, i) => (
+            <button
+              key={w.n}
+              className={weekState[i].state}
+              style={{ "--p": weekState[i].done / weekState[i].total } as CSSProperties}
+              onClick={() => jump(i)}
+              title={`Week ${w.n}: ${w.title}`}
+              aria-label={`Go to week ${w.n}, ${w.title}, ${weekState[i].done} of ${weekState[i].total} done`}
+            />
+          ))}
         </div>
         <ol className="units">
           {PLAN.map((w, i) => {
-            const must = w.items.filter((x) => !x.stretch);
-            const doneItems = must.filter((x) => itemDone(x, st.status, st.learned)).length;
             const isOpen = open.has(i);
-            const state = doneItems === must.length ? "done" : i === cur ? "current" : "";
+            const { state, done, total } = weekState[i];
+            const month = w.start.toLocaleDateString("en-GB", { month: "long" });
+            const newMonth = i === 0 || PLAN[i - 1].start.getMonth() !== w.start.getMonth();
             return (
-              <li key={w.n} className={`unit ${state}`}>
-                <button className="unit-row" aria-expanded={isOpen} onClick={() => toggle(i)}>
-                  <span className="unit-n">{state === "done" ? <Icon name="check" size={14} /> : w.n}</span>
-                  <span className="unit-t week-t">
-                    <span className="t">{w.title}</span>
-                    <span className="k">
-                      {weekDates(w)}
-                      {i === cur ? ", this week" : ""}
-                    </span>
-                  </span>
-                  <span className="unit-c">
-                    {doneItems}/{must.length}
-                  </span>
-                  <span className="unit-chev" aria-hidden="true">
-                    <Icon name="chevron" size={15} />
-                  </span>
-                </button>
-                {isOpen && (
-                  <div className="unit-body">
-                    <ul className="plan-items">
-                      {w.items.map((it) => (
-                        <Item key={it.key} it={it} />
-                      ))}
-                    </ul>
-                  </div>
+              <Fragment key={w.n}>
+                {newMonth && (
+                  <li className="month">
+                    <h3>{month}</h3>
+                  </li>
                 )}
-              </li>
+                <li className={`unit ${state}`} id={`week-${w.n}`}>
+                  <button className="unit-row" aria-expanded={isOpen} onClick={() => toggle(i)}>
+                    <span className="unit-n">{state === "done" ? <Icon name="check" size={15} /> : w.n}</span>
+                    <span className="unit-t week-t">
+                      <span className="t">{w.title}</span>
+                      <span className="k">
+                        {weekDates(w)}
+                        {i === cur ? ", this week" : ""}
+                      </span>
+                    </span>
+                    <span className="unit-c">
+                      {done}/{total}
+                    </span>
+                    <span className="unit-chev" aria-hidden="true">
+                      <Icon name="chevron" size={15} />
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="unit-body">
+                      <ul className="plan-items">
+                        {w.items.map((it) => (
+                          <Item key={it.key} it={it} />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              </Fragment>
             );
           })}
         </ol>
@@ -109,21 +137,32 @@ function Targets() {
   const st = useStore();
   const now = Date.now();
   const nextUp = CHECKPOINTS.find((c) => c.by.getTime() >= now);
+  const best = st.sync?.user.maxRating ?? 0;
+  // the last few months are what the next target follows from; years of history would squash it
+  const since = Date.now() / 1000 - 240 * 86400;
+  const history = (st.sync?.history ?? []).filter((h) => h.t >= since);
   return (
-    <section>
-      <div className="panel-head">
+    <section className="sec">
+      <div className="sec-head">
         <h2>Rating targets</h2>
-        <span className="small faint">{st.rating !== null ? `You're at ${st.rating}` : "Connect Codeforces in Settings to compare"}</span>
+        {st.rating === null ? (
+          <a className="link" href="#/settings">
+            Connect Codeforces to compare
+          </a>
+        ) : (
+          <span className="small faint">You're at {st.rating}</span>
+        )}
       </div>
+      {st.sync && <RatingChart height={280} history={history} targets={CHECKPOINTS.map((c) => ({ rating: c.rating, t: c.by.getTime() / 1000, hit: best >= c.rating }))} />}
       <ol className="targets">
         {CHECKPOINTS.map((c) => {
-          const hit = (st.sync?.user.maxRating ?? 0) >= c.rating;
+          const hit = best >= c.rating;
           const days = Math.floor((c.by.getTime() - now) / 86400_000);
           return (
             <li key={c.rating} className={c === nextUp && !hit ? "current" : ""} style={rk(c.rating)}>
               <span className="lv">{c.rating}</span>
               <span className="small">by {shortDate(c.by)}</span>
-              <span className="tiny faint">{hit ? "Reached" : days < 0 ? "Date passed" : days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"} left${st.rating !== null ? `, +${c.rating - st.rating}` : ""}`}</span>
+              <span className="tiny faint">{hit ? "Reached" : days < 0 ? "Date passed" : days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"} left${st.rating !== null && c.rating > st.rating ? `, ${c.rating - st.rating} to gain` : ""}`}</span>
             </li>
           );
         })}
@@ -199,48 +238,5 @@ function Item({ it }: { it: PlanItem }) {
         </div>
       )}
     </li>
-  );
-}
-
-/** Home page strip: where the plan stands and the next problem in it. */
-export function PlanStrip() {
-  const st = useStore();
-  const cur = weekIndex();
-  const { queue, behind } = planQueue(st.status);
-  const all = PLAN.reduce((a, w) => a + w.problems.length, 0);
-  const next = queue[0]?.id;
-  const cf = next ? PROBLEMS[next] : undefined;
-  return (
-    <section className="panel span-12 path-cta">
-      <div className="grow">
-        <div className="row-flex" style={{ justifyContent: "space-between" }}>
-          <h2 style={{ fontSize: 15 }}>
-            <a className="stage-link" href="#/plan">
-              Plan, week {PLAN[cur].n}: {PLAN[cur].title}
-            </a>
-          </h2>
-          <span className="small faint">{weekDates(PLAN[cur])}</span>
-        </div>
-        <Bar value={all - queue.length} total={all} thin />
-        <span className="small muted">
-          {next ? (
-            <>
-              Next: {cf?.n ?? EXTRAS[next].n} {cf && <RatingChip r={cf.r} hidden={st.settings.hideRatings} />} {cf ? "" : `(${EXTRAS[next].where}). `}
-              {behind ? `${behind} open up to this week.` : "You're up to date."}
-            </>
-          ) : (
-            "Every plan problem is solved."
-          )}
-        </span>
-      </div>
-      {next && (
-        <a className="btn" href={cf ? problemUrl(cf) : EXTRAS[next].url} target="_blank" rel="noreferrer">
-          Solve next
-        </a>
-      )}
-      <a className="btn" href="#/plan">
-        Open plan
-      </a>
-    </section>
   );
 }

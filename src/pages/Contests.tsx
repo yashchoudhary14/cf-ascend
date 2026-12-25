@@ -33,61 +33,67 @@ export function Contests() {
       <div className="page-head">
         <div>
           <h1>Contests</h1>
-          <p className="muted">Rated rounds coming up, and an upsolve list for the ones you've done. Upsolving the next problem after the last one you solved in a round gets you further than anything else here.</p>
+          <p className="muted">Rounds coming up, and an upsolve list for the ones you've done. After each round, solve the first problem you missed.</p>
         </div>
       </div>
 
-      <section className="panel">
-        <div className="panel-head">
+      <section className="sec">
+        <div className="sec-head">
           <h2>Upcoming</h2>
         </div>
         {err && <p className="muted small">Couldn't load contests from Codeforces. Refresh to try again.</p>}
-        {!list && !err && <p className="faint small">Loading…</p>}
+        {!list && !err && <div className="skeleton" aria-label="Loading contests" style={{ height: 260 }} />}
         {list?.length === 0 && <p className="muted small">No contests scheduled right now.</p>}
-        {list?.map((c) => {
-          const left = (c.startTimeSeconds ?? 0) - now / 1000;
-          return (
-            <div className="contest up" key={c.id}>
-              <div style={{ minWidth: 0 }}>
-                <a href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" className="contest-name">
-                  {c.name}
-                </a>
-                <div className="when">
-                  {new Date((c.startTimeSeconds ?? 0) * 1000).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} ·{" "}
-                  {fmtDuration(c.durationSeconds)}
-                </div>
-              </div>
-              <div className="row-flex">
-                <a className="btn sm ghost" href={gcalUrl(c)} target="_blank" rel="noreferrer" title="Add to Google Calendar">
-                  <Icon name="calendar" size={15} /> Calendar
-                </a>
-                {c.phase === "BEFORE" && (
-                  <a className="btn sm" href={`https://codeforces.com/contestRegistration/${c.id}`} target="_blank" rel="noreferrer">
-                    Register
+        <ul className="rounds full">
+          {list?.map((c) => {
+            const start = new Date((c.startTimeSeconds ?? 0) * 1000);
+            const left = (c.startTimeSeconds ?? 0) - now / 1000;
+            return (
+              <li key={c.id}>
+                <span className="date" aria-hidden="true">
+                  <b>{start.getDate()}</b>
+                  {start.toLocaleDateString(undefined, { month: "short" })}
+                </span>
+                <span className="r-t">
+                  <a href={`https://codeforces.com/contests/${c.id}`} target="_blank" rel="noreferrer" className="pname">
+                    {c.name}
                   </a>
-                )}
-              </div>
-              <div className={`countdown ${left < 86400 ? "soon" : ""}`}>
-                {c.phase === "CODING" ? "Live now" : fmtDuration(left, left < 86400)}
-              </div>
-            </div>
-          );
-        })}
+                  <span className="when">
+                    {start.toLocaleString(undefined, { weekday: "long", hour: "2-digit", minute: "2-digit" })}, {fmtDuration(c.durationSeconds)}
+                  </span>
+                </span>
+                <span className={`countdown ${left < 86400 ? "soon" : ""}`}>{c.phase === "CODING" ? "Live now" : fmtDuration(left, left < 86400)}</span>
+                <span className="r-a">
+                  <a className="btn ghost" href={gcalUrl(c)} target="_blank" rel="noreferrer" title="Add to Google Calendar">
+                    <Icon name="calendar" size={15} /> Calendar
+                  </a>
+                  {c.phase === "BEFORE" && (
+                    <a className="btn" href={`https://codeforces.com/contestRegistration/${c.id}`} target="_blank" rel="noreferrer">
+                      Register
+                    </a>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Upsolve your recent rounds</h2>
-          <span className="small faint">{history.length ? `${history.length} rated rounds` : ""}</span>
+      <section className="sec">
+        <div className="sec-head">
+          <h2>Your recent rounds</h2>
+          <span className="small faint">{history.length ? `${history.length} rated` : ""}</span>
         </div>
         {!st.sync && <p className="muted small">Connect your handle in Settings to get an upsolve list for each round you've taken part in.</p>}
         {st.sync && history.length === 0 && <p className="muted small">No rated contests yet. Your first one will show up here with its upsolve list.</p>}
-        {[...history]
-          .reverse()
-          .slice(0, 8)
-          .map((h) => (
-            <ContestUpsolve key={h.id} h={h} />
-          ))}
+        <ul className="past">
+          {[...history]
+            .reverse()
+            .slice(0, 8)
+            .map((h) => (
+              <ContestUpsolve key={h.id} h={h} />
+            ))}
+        </ul>
       </section>
     </div>
   );
@@ -118,25 +124,27 @@ function ContestUpsolve({ h }: { h: { id: number; name: string; rank: number; d:
   const solved = (idx: string) => st.status(`${h.id}${idx}`) === "solved";
   const unsolved = data?.problems.filter((p) => !solved(p.index)) ?? [];
   return (
-    <div className="contest" style={{ gridTemplateColumns: "1fr", gap: 10 }}>
-      <div className="row-flex" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
-        <div style={{ minWidth: 0 }}>
-          <span className="contest-name">{h.name}</span>
-          <div className="when">
-            {new Date(h.t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · rank {h.rank} ·{" "}
-            <span className={h.d >= 0 ? "delta-up" : "delta-down"}>
-              {h.d >= 0 ? "+" : ""}
-              {h.d}
-            </span>{" "}
-            → <span style={{ ...rk(h.r), color: "var(--rk)", fontWeight: 500 }}>{h.r}</span>
-          </div>
-        </div>
-        <button className="btn sm" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          {open ? "Hide" : "Upsolve list"}
+    <li>
+      <div className="past-row">
+        <span className="r-t">
+          <span className="pname">{h.name}</span>
+          <span className="when">
+            {new Date(h.t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}, rank {h.rank.toLocaleString()}
+          </span>
+        </span>
+        <span className={`past-d ${h.d >= 0 ? "delta-up" : "delta-down"}`}>
+          {h.d >= 0 ? "+" : "−"}
+          {Math.abs(h.d)}
+        </span>
+        <span className="past-r" style={rk(h.r)}>
+          {h.r}
+        </span>
+        <button className="btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? "Hide" : "Upsolve"}
         </button>
       </div>
       {open && (
-        <div>
+        <div className="past-body">
           {err && <p className="small muted">{err}</p>}
           {!data && !err && <p className="faint small">Loading problems…</p>}
           {data && (
@@ -161,7 +169,7 @@ function ContestUpsolve({ h }: { h: { id: number; name: string; rank: number; d:
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 }
 

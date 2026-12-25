@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
-import { Bar, Glyph, rk, sectionTitle } from "../components/ui";
-import { PROBLEMS, SECTIONS, type Sheet } from "../lib/data";
-import { href } from "../lib/router";
-import { CsesCards } from "./Dsa";
+import { IndexRow, SheetRow } from "../components/SheetRow";
+import { sectionTitle } from "../components/ui";
+import { PROBLEMS, SECTIONS } from "../lib/data";
 import { useStore } from "../lib/store";
-import { mastery } from "../lib/trainer";
+import { CsesIndex } from "./Dsa";
 
 export function Sheets() {
   const st = useStore();
@@ -31,88 +30,41 @@ export function Sheets() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>All sheets</h1>
-          <p className="muted">Every sheet is open. Solved problems count everywhere they appear.</p>
+          <h1>Sheets</h1>
+          <p className="muted">Each mark is one problem. A solve counts in every sheet it appears in.</p>
         </div>
-        <div className="search" style={{ width: 320, maxWidth: "100%" }}>
+        <div className="search wide">
           <Icon name="search" size={16} />
           <input className="input" placeholder="Search sheets or problem names" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search sheets" />
         </div>
       </div>
 
-      {sections.length === 0 && <div className="panel empty">No sheet or problem matches "{q}".</div>}
+      {sections.length === 0 && <div className="empty">No sheet or problem matches "{q}".</div>}
 
       {sections.map((s) => {
         const ids = new Set(s.sheets.flatMap((sh) => sh.problems));
         const done = [...ids].filter((id) => st.status(id) === "solved").length;
+        const ladder = s.id === "ladder";
         return (
-          <section key={s.id} className="section-block">
-            <header>
+          <section key={s.id} className="sec">
+            <div className="sec-head">
               <div>
                 <h2>{sectionTitle(s)}</h2>
-                <p className="small muted" style={{ marginTop: 4, maxWidth: "70ch" }}>
-                  {s.blurb}
-                </p>
+                <p className="small muted">{s.blurb}</p>
               </div>
               <span className="small faint">
                 {done} of {ids.size} solved
               </span>
-            </header>
-            <div className={`sheet-grid ${s.id === "ladder" ? "ladder-grid" : s.id === "div2" || s.id === "basics" ? "quad-grid" : ""}`}>
-              {s.sheets.map((sh) => (
-                <SheetCard key={sh.id} sheet={sh} ladder={s.id === "ladder"} />
-              ))}
+            </div>
+            <div className={`index ${ladder ? "ladders" : ""}`}>
+              {s.sheets.map((sh) =>
+                ladder ? <IndexRow key={sh.id} to={`sheet/${sh.id}`} title={sh.title} ids={sh.problems} slots={30} lead={Number(sh.title)} /> : <SheetRow key={sh.id} sheet={sh} title={s.sheets.length === 1 ? sh.title : undefined} />
+              )}
             </div>
           </section>
         );
       })}
-      {!query && <CsesCards />}
+      {!query && <CsesIndex />}
     </div>
-  );
-}
-
-function SheetCard({ sheet, ladder }: { sheet: Sheet; ladder: boolean }) {
-  const st = useStore();
-  const done = sheet.problems.filter((id) => st.status(id) === "solved").length;
-  const tried = sheet.problems.filter((id) => st.status(id) === "attempted").length;
-  const total = sheet.problems.length;
-  const avg = Math.round(sheet.problems.reduce((a, id) => a + PROBLEMS[id].r, 0) / total);
-  const m = mastery(done / total);
-  if (ladder) {
-    return (
-      <a href={href(`sheet/${sheet.id}`)} className={`sheet-card ladder-card ${done === total ? "done" : ""}`} style={rk(Number(sheet.title))}>
-        <span className="lv">{sheet.title}</span>
-        <span className="st">{total} problems</span>
-        <div className="foot">
-          <div className="row">
-            <span>{done}/{total}</span>
-            <span>{Math.round((done / total) * 100)}%</span>
-          </div>
-          <Bar value={done} total={total} thin />
-        </div>
-      </a>
-    );
-  }
-  return (
-    <a href={href(`sheet/${sheet.id}`)} className={`sheet-card ${done === total ? "done" : ""}`} style={rk(avg)}>
-      <div className="top">
-        <Glyph id={sheet.id} title={sheet.title} />
-        <div style={{ minWidth: 0 }}>
-          <div className="t">{sheet.title.replace(" (bridge)", "")}</div>
-          <div className="st">avg rating {avg}</div>
-        </div>
-      </div>
-      <span className="st">{sheet.subtitle}</span>
-      <div className="foot">
-        <div className="row">
-          <span>
-            {done}/{total}
-            {tried ? ` · ${tried} tried` : ""}
-          </span>
-          <span className={`mastery t${m.tier}`}>{m.label}</span>
-        </div>
-        <Bar value={done} total={total} />
-      </div>
-    </a>
   );
 }

@@ -18,6 +18,7 @@ A free trainer for climbing from 800 to 2100 on Codeforces and getting ready for
 - **Practice**: smart picks from all of Codeforces, plus timed mock rounds that detect your accepted submissions.
 - **Contests**: upcoming rounds with countdowns and calendar links, and an upsolve list for each round you've done.
 - **Revise**: an upsolve queue of problems you tried and didn't get, spaced repetition for starred problems, and notes on every problem.
+- **Quick search**: Ctrl K (or ⌘K) finds any page, sheet or problem.
 - **Trainer**: problem of the day, a daily goal, a solve timer that stops itself when Codeforces sees your accept, "how did it feel" ratings, a performance rating for each mock round, and an estimate of when you'll hit your target rating.
 - **Roadmap** from 800 to 2100 with mastery per sheet, and 26 badges.
 - **Guided paths**: each roadmap stage as one ordered run of problems in short units (a topic, mixed practice, a real-round checkpoint), served one problem at a time.
