@@ -155,8 +155,14 @@ export function ProblemRow({ p, n, active, next, hint }: { p: RowProblem; n?: nu
       ) : (
         <span />
       )}
-      <button className="act fold" onClick={() => setTools((v) => !v)} aria-expanded={tools} aria-label={`Timer, editorial, notes and more for ${p.n}`}>
-        <Icon name="more" size={19} />
+      {/* while folded, the button shows what's switched on inside: saved, or has a note */}
+      <button
+        className={`act fold ${tools ? "" : starred ? "on" : st.notes[p.id] ? "has" : ""}`}
+        onClick={() => setTools((v) => !v)}
+        aria-expanded={tools}
+        aria-label={`Timer, editorial, notes and more for ${p.n}${starred ? ", saved for revision" : ""}${st.notes[p.id] ? ", has a note" : ""}`}
+      >
+        <Icon name={tools ? "more" : starred ? "star" : st.notes[p.id] ? "note" : "more"} size={tools || (!starred && !st.notes[p.id]) ? 19 : 17} fill={!tools && starred} />
       </button>
       <div className="acts">
         <button

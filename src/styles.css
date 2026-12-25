@@ -376,7 +376,7 @@ a.pname:hover { text-decoration-color: var(--text-3); }
 .solvers { font-size: 13px; color: var(--text-3); text-align: right; }
 .acts { display: flex; }
 .act.fold { display: none; }
-.act.fold .icon { stroke-width: 3; }
+.act.fold:not(.on, .has) .icon { stroke-width: 3; }
 /* With a mouse, a row keeps its tools out of sight until you reach it. The next problem to solve, and
    anything already switched on, stay visible. Touch screens and keyboards always get them. */
 @media (hover: hover) and (min-width: 861px) {
