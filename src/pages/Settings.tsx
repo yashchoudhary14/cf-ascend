@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { AccountSettings } from "../components/Account";
+import { CoachSettings } from "../components/Coach";
 import { Icon } from "../components/Icon";
 import { Toggle, ago } from "../components/ui";
 import { GENERAL_RESOURCES } from "../lib/resources";
@@ -27,6 +28,8 @@ export function Settings() {
     <div className="page narrow">
       <div className="more-grid">
         {[
+          ["plan", "Plan", "check"],
+          ["dsa", "Interview DSA", "tree"],
           ["roadmap", "Roadmap", "map"],
           ["learn", "Learn", "book"],
           ["contests", "Contests", "calendar"],
@@ -85,6 +88,8 @@ export function Settings() {
           </button>
         )}
       </section>
+
+      <CoachSettings />
 
       <section className="panel">
         <div className="panel-head">
@@ -233,7 +238,7 @@ export function Settings() {
             style={{ color: "var(--danger)", marginLeft: "auto" }}
             onClick={() => {
               if (!window.confirm("Delete all progress, notes and saved problems in this browser? This can't be undone.")) return;
-              st.set({ manual: {}, starred: {}, revCount: {}, notes: {}, mock: null, mockHistory: [] });
+              st.set({ manual: {}, learned: {}, starred: {}, revCount: {}, notes: {}, mock: null, mockHistory: [] });
               st.toast("Progress reset");
             }}
           >
@@ -255,7 +260,7 @@ export function Settings() {
           ))}
         </div>
         <p className="tiny faint" style={{ marginTop: 16 }}>
-          Problem data comes from the public Codeforces API. This site isn't affiliated with Codeforces.
+          Problem data comes from the public Codeforces API, CSES and the NeetCode 150 list. This site isn't affiliated with any of them.
         </p>
       </section>
     </div>

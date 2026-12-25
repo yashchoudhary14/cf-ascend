@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CFError, fetchRecentAC, fetchSolvedSet, syncUser, type SyncData } from "./cf";
 import { nextRank, rankOf } from "./data";
+import { EXTRAS } from "./extras";
 
 const KEY = "ascend:v1"; // storage key kept from the first release so saved progress survives
 
@@ -60,6 +61,7 @@ export interface Persisted {
   badgesSeeded: boolean;
   paths: Record<string, { startedAt: number; skipped: Record<string, number> }>; // guided paths by stage key
   activePath: string | null;
+  coachId: string | null; // secret id of the shared progress page; "" once it has been switched off
   v: number; // stored-data version, for one-off migrations
 }
 
@@ -83,6 +85,7 @@ export const DEFAULT: Persisted = {
   badgesSeeded: false,
   paths: {},
   activePath: null,
+  coachId: null,
   v: 2,
 };
 
@@ -234,7 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // while a timer runs, look at your last few submissions every minute so an accepted one stops it on its own
   const timerId = state.timer?.id;
   useEffect(() => {
-    if (!timerId || !state.handle) return;
+    if (!timerId || !state.handle || EXTRAS[timerId]) return;
     const check = async () => {
       const t = stateRef.current.timer;
       if (!t) return;

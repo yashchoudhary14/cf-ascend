@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "data": "node scripts/build-data.mjs",
-    "data:fresh": "node scripts/build-data.mjs --fresh-only"
+    "data:fresh": "node scripts/build-data.mjs --fresh-only",
+    "data:lists": "node scripts/build-lists.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",

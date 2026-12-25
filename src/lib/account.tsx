@@ -6,8 +6,9 @@
 // - The first time a device meets an account, the two copies are merged (solves from both are kept).
 // - If both sides changed at once, they're merged before pushing, so solves aren't lost either way.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { authMessage, cloudEnabled, createAccount, pushDoc, resetPassword, signInEmail, signInGoogle, signOutCloud, watchDoc, watchUser, type CloudDoc, type CloudUser } from "./cloud";
+import { authMessage, cloudEnabled, createAccount, deleteShared, newCoachId, pushDoc, pushShared, resetPassword, signInEmail, signInGoogle, signOutCloud, watchDoc, watchUser, type CloudDoc, type CloudUser } from "./cloud";
 import { isEmptyProgress, mergeProgress, parseProgress, pickProgress, type Progress } from "./progress";
+import { buildReport } from "./report";
 import { useStore } from "./store";
 
 const META_KEY = "yc:cloud";
@@ -35,6 +36,8 @@ interface Account {
   savedAt: number | null;
   problem: string | null;
   dialog: boolean;
+  coach: "off" | "waiting" | "live" | "error"; // the shared progress page
+  setCoachLink: (on: boolean) => void;
   openSignIn: () => void;
   closeSignIn: () => void;
   google: () => Promise<string | null>;
@@ -232,6 +235,34 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", flush);
   }, [push]);
 
+  // The coach link: rewrite the shared page a few seconds after anything it shows changes.
+  const [coach, setCoach] = useState<Account["coach"]>("off");
+  const coachId = phase === "in" ? st.coachId : null;
+  const uid = user?.uid;
+  const report = coachId ? buildReport(st) : "";
+  useEffect(() => {
+    if (!coachId || !uid) return setCoach("off");
+    setCoach((c) => (c === "live" ? c : "waiting"));
+    let alive = true;
+    const t = window.setTimeout(() => {
+      pushShared(coachId, uid, report).then(
+        () => alive && setCoach("live"),
+        () => alive && setCoach("error")
+      );
+    }, 1500);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [coachId, uid, report]);
+  const setCoachLink = useCallback((on: boolean) => {
+    const cur = stRef.current;
+    if (on) return cur.set({ coachId: newCoachId() });
+    const id = cur.coachId;
+    cur.set({ coachId: "" });
+    if (id) deleteShared(id).catch(() => cur.toast("The link is off, but its last page couldn't be deleted."));
+  }, []);
+
   const google = useCallback(async () => {
     try {
       await signInGoogle();
@@ -273,6 +304,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     savedAt,
     problem,
     dialog,
+    coach,
+    setCoachLink,
     openSignIn: () => setDialog(true),
     closeSignIn: () => setDialog(false),
     google,

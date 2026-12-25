@@ -82,6 +82,21 @@ export async function pushDoc(uid: string, json: string, at: number) {
   await k.fs.setDoc(k.fs.doc(k.db, "users", uid), { json, at, app: "yc-cp", v: 1, updated: k.fs.serverTimestamp() });
 }
 
+// ---------- the coach link ----------
+// A read-only text copy of your progress at shared/{id}. The id is long and random, the collection can't be
+// listed, and only the account that made a page can change or delete it (see firestore.rules).
+export const coachUrl = (id: string) =>
+  `https://firestore.googleapis.com/v1/projects/${firebaseConfig?.projectId}/databases/(default)/documents/shared/${id}`;
+export const newCoachId = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, "0")).join("");
+export async function pushShared(id: string, owner: string, text: string) {
+  const k = await getKit();
+  await k.fs.setDoc(k.fs.doc(k.db, "shared", id), { owner, text, at: Date.now() });
+}
+export async function deleteShared(id: string) {
+  const k = await getKit();
+  await k.fs.deleteDoc(k.fs.doc(k.db, "shared", id));
+}
+
 function codeOf(e: unknown): string {
   return typeof e === "object" && e && "code" in e ? String((e as { code: unknown }).code) : "";
 }

@@ -1,14 +1,31 @@
 rules_version = '2';
 
-// Each signed-in person can read and write only their own progress document.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Each signed-in person can read and write only their own progress document.
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.json is string
         && request.resource.data.json.size() < 900000;
+    }
+
+    // Coach links: a text copy of someone's progress, at a long random address they chose to share.
+    // Anyone with the address can read that one page. Nobody can list the pages, and only the
+    // account that made one can change or delete it.
+    match /shared/{id} {
+      function validPage() {
+        return request.auth != null
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.keys().hasOnly(['owner', 'text', 'at'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() < 100000;
+      }
+      allow get: if true;
+      allow create: if validPage() && id.size() >= 32;
+      allow update: if validPage() && resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
     }
   }
 }

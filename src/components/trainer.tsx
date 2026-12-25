@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type CSSProperties } from "react";
 import { BADGES, computeBadgeCtx, type Badge } from "../lib/trainer";
+import { EXTRAS } from "../lib/extras";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
 import { Bar, fmtDuration, useNow } from "./ui";
@@ -16,7 +17,7 @@ export function TimerDock() {
       <span className="clock">{fmtDuration(sec, true).replace(/^0:/, "")}</span>
       <a className="nm" href={t.url} target="_blank" rel="noreferrer" title="Open the problem">
         {t.name}
-        <small>{st.handle ? "Stops on its own when Codeforces accepts it" : "Press Solved when you get AC"}</small>
+        <small>{st.handle && !EXTRAS[t.id] ? "Stops on its own when Codeforces accepts it" : "Press Solved when you get AC"}</small>
       </a>
       <button
         className="btn sm primary"

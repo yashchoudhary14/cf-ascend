@@ -9,6 +9,7 @@ import { nextUp, practiceLevel, streak, tagReport, weakTags } from "../lib/recom
 import { PATHS, nextInPath, pathByKey, pathDone } from "../lib/paths";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
+import { PlanStrip } from "./Plan";
 import { problemOfDay, ratingEta, solvedToday, stageFor } from "../lib/trainer";
 
 export function Dashboard() {
@@ -24,6 +25,7 @@ export function Dashboard() {
     <div className="page">
       <div className="bento">
         <Hero />
+        <PlanStrip />
         <PathStrip />
         <Today />
 
