@@ -38,9 +38,7 @@ export function buildReport(s: ReportInput, now = new Date()): string {
   out.push("", `PLAN: now in week ${wk.n} (${weekDates(wk)}), ${wk.title}. ${plan.thisWeek} problems open this week, ${plan.earlier} from earlier weeks.`);
   for (const w of plan.weeks.slice(0, cur + 1)) {
     const list = (state: string) => w.items.filter((x) => !x.it.problems.length && x.state === state).map((x) => x.it.title).join("; ");
-    const easy = w.week.problems.length - w.problems.length;
-    const parts = [`Week ${w.week.n}: ${w.problems.length - w.left.length}/${w.problems.length} problems`];
-    if (easy) parts.push(`${easy} skipped as too easy now`);
+    const parts = [`Week ${w.week.n}: ${w.week.problems.length - w.left.length}/${w.week.problems.length} problems`];
     if (list("open")) parts.push(`open: ${list("open")}`);
     if (list("missed")) parts.push(`not played: ${list("missed")}`);
     out.push(parts.join(". "));

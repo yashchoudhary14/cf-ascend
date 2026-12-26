@@ -101,23 +101,23 @@ const DRAFT: [string, Draft[]][] = [
   ["Restart: introductory problems", [read(1), read(2), cses("intro", span(1, 12)), cf, cc]],
   ["Sorting, two pointers, binary search", [read(3), read(5), read(8, "Two pointers and the sliding window minimum."), cses("intro", span(13, 24)), cses("sort", span(1, 8)), sheet("twoptr", 1200, 1300, 3, "Two pointers"), sheet("binsearch", 1200, 1300, 4, "Binary search on the answer"), cf, cf2, cc]],
   ["Prefix sums and greedy", [read(4), read(6), read(9, "The static part: prefix sums."), cses("sort", span(9, 20)), sheet("prefix", 1200, 1400, 4, "Prefix sums and difference arrays"), sheet("greedy", 1200, 1300, 4, "Greedy"), cf, cf2, cc]],
-  ["Finish sorting and searching", [read(10), cses("sort", span(21, 35)), sheet("bits", 1200, 1300, 4, "Bit manipulation"), ladder(1200, 1, 10, { note: "In place of the CP-31 sheet." }), cf, cf2, cc]],
-  ["Graphs: BFS and DFS", [read(11), read(12), cses("graph", span(1, 8)), sheet("graphs", 1300, 1500, 4, "Graph traversal"), cf, cf2, cc]],
+  ["Finish sorting and searching", [read(10), cses("sort", span(21, 35)), sheet("bits", 1200, 1300, 4, "Bit manipulation"), ladder(1200, 1, 10, { note: "In place of the CP-31 1200 band." }), cf, cf2, cc]],
+  ["Graphs: BFS and DFS", [read(11), read(12), cses("graph", span(1, 8)), sheet("graphs", 1200, 1300, 4, "Graph traversal"), sheet("graphs", 1400, 1500, 3, "Harder graph traversal", 0, STRETCH), cf, cf2, cc]],
   ["Shortest paths, DSU, topological sort", [read(13), read(15), read(16), cses("graph", span(9, 14)), cses("graph", [15, 16, 17], "Topological sort"), cses("graph", [22, 23], "Disjoint sets"), cf, cc]],
   ["DP: knapsack, LIS, grids", [read(7), cses("dp", span(1, 7)), cses("dp", [18], "Longest increasing subsequence"), cf, cc]],
   ["DP: two sequences, intervals, bitmasks", [cses("dp", span(8, 13)), cses("dp", [15], "Interval DP"), cses("dp", [20], "Bitmask DP"), cf, cc]],
-  ["Number theory", [read(21), read(22), cses("math", span(1, 6)), cses("math", [11, 12, 13], "nCr mod p"), sheet("numtheory", 1400, 1500, 4, "Number theory"), cf, cc]],
-  ["1500 ladder", [ladder(1500, 1, 10, { note: "In place of the CP-31 sheet." }), cf, cc]],
+  ["Number theory", [read(21), read(22), cses("math", span(1, 6)), cses("math", [11, 12, 13], "nCr mod p"), sheet("numtheory", 1200, 1400, 4, "Number theory"), sheet("numtheory", 1500, 1500, 3, "Harder number theory", 0, STRETCH), cf, cc]],
+  ["1300 ladder", [ladder(1300, 1, 10, { note: "In place of the CP-31 1300 band." }), ladder(1500, 11, 15, STRETCH), cf, cc]],
   ["Mixed graphs and DP", [cses("dp", [14, 16, 17, 19], "More DP"), cses("graph", span(18, 21), "More graphs"), cf, cc]],
-  ["Trees", [read(14), cses("tree", span(1, 5)), sheet("trees", 1400, 1500, 4, "Trees"), cf, cc]],
-  ["Checkpoint and mistakes", [mistakes, ladder(1500, 11, 20, { ...STRETCH, note: "In place of the CP-31 sheet." }), cf, cc]],
+  ["Trees", [read(14), cses("tree", span(1, 5)), sheet("trees", 1200, 1400, 4, "Trees"), cf, cc]],
+  ["Checkpoint and mistakes", [mistakes, ladder(1400, 1, 10, { ...STRETCH, note: "In place of the CP-31 1400 band." }), cf, cc]],
   ["LCA and rerooting", [read(18), cses("tree", span(6, 12)), cf, cc]],
   ["Segment and Fenwick trees", [read(9), read(28, "Lazy propagation.") , cses("range", span(1, 8)), cses("range", [19, 22], "Lazy propagation", STRETCH), cf, cc]],
-  ["Strings: hashing and KMP", [read(26), cses("string", [2, 3, 4, 6], "String matching"), sheet("strings", 1500, 1600, 4, "Strings"), cf, cc]],
-  ["Counting and expected value", [read(24), cses("math", [14, 17, 18], "Combinatorics"), cses("math", span(28, 31), "Expected value and probability"), sheet("combi", 1500, 1600, 4, "Combinatorics"), cf, cc]],
+  ["Strings: hashing and KMP", [read(26), cses("string", [2, 3, 4, 6], "String matching"), sheet("strings", 1300, 1500, 4, "Strings"), cf, cc]],
+  ["Counting and expected value", [read(24), cses("math", [14, 17, 18], "Combinatorics"), cses("math", span(28, 31), "Expected value and probability"), sheet("combi", 1300, 1500, 4, "Combinatorics"), cf, cc]],
+  ["Mixed practice, 1500", [ladder(1500, 1, 10), cf, cc]],
   ["Mixed practice, 1600", [ladder(1600, 1, 10), cf, cc]],
-  ["Mixed practice, 1700", [ladder(1700, 1, 10), cf, cc]],
-  ["Light week", [ladder(1700, 11, 15), cf]],
+  ["Light week", [ladder(1600, 11, 15), cf]],
   ["Exam week", [cf]],
   ["Exam week, checkpoint", [cf]],
   ["Digit DP and DP on trees", [cses("dp", [22], "Digit DP"), sheet("trees", 1600, 1700, 6, "DP on trees"), sheet("dp", 1600, 1700, 8, "Harder DP"), cf, cf2, cc]],
@@ -160,20 +160,15 @@ export const shortDate = (d: Date) => day(d);
 export interface PlanInput {
   status: (id: string) => Status;
   learned: Record<string, number>; // items ticked by hand
-  rating: number | null;
   sync: SyncData | null;
   ccData: CodeChefData | null;
 }
-/** Codeforces problems this far under your rating teach little, so the plan stops asking for them. */
-const OUTGROWN = 150;
-export type ItemState = "done" | "open" | "missed" | "skipped";
+export type ItemState = "done" | "open" | "missed";
 
-/** Everything the plan can work out from your solves, rating and contest history. */
+/** Everything the plan can work out from your solves and contest history. */
 export function readPlan(s: PlanInput, now = new Date()) {
   const cur = weekIndex(now);
   const solved = (id: string) => s.status(id) === "solved";
-  const skip = (id: string) => !solved(id) && s.rating !== null && PROBLEMS[id] !== undefined && PROBLEMS[id].r <= s.rating - OUTGROWN;
-  const asked = (ids: string[]) => ids.filter((id) => !skip(id));
 
   const cf = new Map<string, number>(Object.entries(s.sync?.rounds ?? {}).map(([id, t]) => [id, t * 1000]));
   for (const h of s.sync?.history ?? []) if (!cf.has(String(h.id))) cf.set(String(h.id), h.t * 1000);
@@ -181,15 +176,13 @@ export function readPlan(s: PlanInput, now = new Date()) {
   const inWeek = (w: PlanWeek, site: "cf" | "cc") => played[site].filter((t) => t >= w.start.getTime() && t <= w.end.getTime()).length;
 
   const weeks = PLAN.map((w, i) => {
-    const problems = asked(w.problems);
-    const left = problems.filter((id) => !solved(id));
+    const left = w.problems.filter((id) => !solved(id));
     const items = w.items.map((it) => {
       let state: ItemState = "open";
       let auto = false; // worked out here, so there's nothing to tick
       if (it.problems.length) {
-        const ask = asked(it.problems);
         auto = true;
-        state = !ask.length ? "skipped" : ask.every(solved) ? "done" : "open";
+        if (it.problems.every(solved)) state = "done";
       } else if (it.round && inWeek(w, it.round.site) >= it.round.nth) {
         auto = true;
         state = "done";
@@ -201,17 +194,16 @@ export function readPlan(s: PlanInput, now = new Date()) {
       }
       return { it, state, auto };
     });
-    const must = items.filter((x) => !x.it.stretch && (x.state === "done" || x.state === "open"));
-    return { week: w, items, problems, left, done: must.filter((x) => x.state === "done").length, total: must.length };
+    const must = items.filter((x) => !x.it.stretch && x.state !== "missed");
+    return { week: w, items, left, done: must.filter((x) => x.state === "done").length, total: must.length };
   });
   return {
     cur,
     weeks,
     queue: weeks.flatMap((w) => w.left.map((id) => ({ id, week: w.week.n }))), // unsolved problems, oldest week first
-    total: weeks.reduce((a, w) => a + w.problems.length, 0),
+    total: weeks.reduce((a, w) => a + w.week.problems.length, 0),
     earlier: weeks.slice(0, cur).reduce((a, w) => a + w.left.length, 0),
     thisWeek: weeks[cur].left.length,
-    skip,
     played,
   };
 }

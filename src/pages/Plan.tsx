@@ -113,7 +113,7 @@ export function Plan() {
                     <div className="unit-body">
                       <ul className="plan-items">
                         {plan.weeks[i].items.map((x) => (
-                          <Item key={x.it.key} {...x} skip={plan.skip} />
+                          <Item key={x.it.key} {...x} />
                         ))}
                       </ul>
                     </div>
@@ -166,13 +166,11 @@ function Targets() {
   );
 }
 
-function Item({ it, state, auto, skip }: PlanState["weeks"][number]["items"][number] & { skip: PlanState["skip"] }) {
+function Item({ it, state, auto }: PlanState["weeks"][number]["items"][number]) {
   const st = useStore();
   const [show, setShow] = useState(false);
   const done = state === "done";
-  const asked = it.problems.filter((p) => !skip(p));
-  const solved = asked.filter((p) => st.status(p) === "solved").length;
-  const easy = it.problems.length - asked.length;
+  const solved = it.problems.filter((p) => st.status(p) === "solved").length;
   const link = (
     <a className="pname" href={it.href} {...external(it.href)}>
       {it.title}
@@ -181,7 +179,7 @@ function Item({ it, state, auto, skip }: PlanState["weeks"][number]["items"][num
   const sub =
     state === "missed"
       ? "Not played that week"
-      : [it.stretch ? "If you have time" : "", (it.note ?? "").replace(/\.$/, ""), easy ? `${easy} below your level now, skip ${easy === 1 ? "it" : "them"}` : ""].filter(Boolean).join(". ");
+      : [it.stretch ? "If you have time" : "", it.note ?? ""].filter(Boolean).join(". ");
 
   if (!it.problems.length) {
     const tick = () => {
@@ -223,8 +221,7 @@ function Item({ it, state, auto, skip }: PlanState["weeks"][number]["items"][num
         {sub && <span className="small faint">{sub}</span>}
       </div>
       <button className="btn sm ghost" aria-expanded={show} onClick={() => setShow((v) => !v)}>
-        {asked.length > 0 && `${solved}/${asked.length} `}
-        {show ? "Hide" : "Show"}
+        {solved}/{it.problems.length} {show ? "Hide" : "Show"}
       </button>
       {show && (
         <div className="plan-set">

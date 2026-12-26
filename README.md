@@ -5,7 +5,7 @@ A free trainer for climbing from 800 to 2100 on Codeforces and getting ready for
 ## What's inside
 
 - **Learn**: a setup guide (C++ on Windows, macOS or Linux, VS Code, your first submission) and short lessons on contest C++ and how to train.
-- **Plan**: 29 weeks from 30 November 2026 to 20 June 2027, with rating targets. Each week lists its CSES tasks, Competitive Programmer's Handbook chapters, ladder problems, contests and DSA. "Do these next" starts with the oldest unfinished problem. Contests tick themselves from your Codeforces and CodeChef history, reading ticks once its week's problems are done, and Codeforces problems 150 or more below your rating drop out.
+- **Plan**: 29 weeks from 30 November 2026 to 20 June 2027, with rating targets. Each week lists its CSES tasks, Competitive Programmer's Handbook chapters, ladder problems, contests and DSA. "Do these next" starts with the oldest unfinished problem. Contests tick themselves from your Codeforces and CodeChef history, and reading ticks once its week's problems are done.
 - **Interview DSA**: the NeetCode 150 without the repeats. 64 problems on patterns contests don't drill, 22 quick checks on patterns the CP sheets cover, and the rest optional. LeetCode's paid problems open in NeetCode's free version.
 - **CSES problem set**: eight sections in CSES order.
 - **Beginner basics**: real Div 3 and Div 4 A to C problems, and six starter topic sheets (implementation, brute force, sorting, greedy, strings, math) from 800 to 1200.

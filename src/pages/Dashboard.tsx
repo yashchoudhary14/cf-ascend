@@ -312,8 +312,8 @@ function Today() {
   const shown = Math.max(goal, Math.min(today, 12));
 
   const plan = readPlan(st);
-  const { week, problems: weekProblems, left } = plan.weeks[plan.cur];
-  const weekDone = weekProblems.length - left.length;
+  const { week, left } = plan.weeks[plan.cur];
+  const weekDone = week.problems.length - left.length;
 
   const active = st.activePath ? pathByKey(st.activePath) : undefined;
   const path = active ?? PATHS[stageFor(st.rating)];
@@ -351,9 +351,9 @@ function Today() {
           Plan, week {week.n} <span>{weekDates(week)}</span>
         </span>
         <span className="t">{week.title}</span>
-        {weekProblems.length > 0 && <Bar value={weekDone} total={weekProblems.length} />}
+        {week.problems.length > 0 && <Bar value={weekDone} total={week.problems.length} />}
         <span className="s">
-          {weekProblems.length > 0 && `${weekDone} of ${weekProblems.length} this week. `}
+          {week.problems.length > 0 && `${weekDone} of ${week.problems.length} this week. `}
           {plan.earlier > 0 && `${plan.earlier} open from earlier weeks.`}
         </span>
       </a>
