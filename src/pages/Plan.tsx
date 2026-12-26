@@ -5,7 +5,7 @@ import { RatingChart } from "../components/charts";
 import { rk } from "../components/ui";
 import { PROBLEMS } from "../lib/data";
 import { EXTRAS } from "../lib/extras";
-import { CHECKPOINTS, PLAN, itemDone, planQueue, shortDate, weekDates, weekIndex, type PlanItem } from "../lib/plan";
+import { CHECKPOINTS, PLAN, nextTarget, readPlan, shortDate, weekDates, type PlanState } from "../lib/plan";
 import { useStore } from "../lib/store";
 
 export const planRow = (id: string) => (PROBLEMS[id] ? { ...PROBLEMS[id], id } : extraRow(id));
@@ -13,9 +13,8 @@ const external = (url?: string) => (url && !url.startsWith("#") ? { target: "_bl
 
 export function Plan() {
   const st = useStore();
-  const cur = weekIndex();
-  const { queue, behind } = planQueue(st.status);
-  const all = PLAN.flatMap((w) => w.problems);
+  const plan = readPlan(st);
+  const { cur, queue, total: all, earlier } = plan;
   const next = queue.slice(0, 5);
   const [open, setOpen] = useState<Set<number>>(() => new Set([cur]));
   const toggle = (i: number) =>
@@ -25,11 +24,7 @@ export function Plan() {
       return n;
     });
 
-  const weekState = PLAN.map((w, i) => {
-    const must = w.items.filter((x) => !x.stretch);
-    const done = must.filter((x) => itemDone(x, st.status, st.learned)).length;
-    return { done, total: must.length, state: done === must.length ? "done" : i === cur ? "current" : "" };
-  });
+  const weekState = plan.weeks.map(({ done, total }, i) => ({ done, total, state: done === total ? "done" : i === cur ? "current" : "" }));
   const jump = (i: number) => {
     setOpen((o) => new Set(o).add(i));
     requestAnimationFrame(() => document.getElementById(`week-${PLAN[i].n}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
@@ -41,8 +36,8 @@ export function Plan() {
         <div>
           <h1>Plan</h1>
           <p className="muted">
-            Week {PLAN[cur].n} of {PLAN.length}: {PLAN[cur].title}. {all.length - queue.length} of {all.length} plan problems solved
-            {behind ? `, ${behind} open from earlier weeks.` : ", and nothing left over from earlier weeks."}
+            Week {PLAN[cur].n} of {PLAN.length}: {PLAN[cur].title}. {all - queue.length} of {all} plan problems solved
+            {earlier ? `, ${earlier} open from earlier weeks.` : ", and nothing left over from earlier weeks."}
           </p>
         </div>
       </header>
@@ -69,7 +64,7 @@ export function Plan() {
         <div className="sec-head">
           <div>
             <h2>Weeks</h2>
-            <p className="small muted">Codeforces solves tick themselves. Tick CSES, LeetCode and reading by hand.</p>
+            <p className="small muted">Codeforces solves and contests tick themselves, and so does reading once a week's problems are done. Tick CSES and LeetCode by hand.</p>
           </div>
         </div>
         <div className="weekbar">
@@ -77,7 +72,7 @@ export function Plan() {
             <button
               key={w.n}
               className={weekState[i].state}
-              style={{ "--p": weekState[i].done / weekState[i].total } as CSSProperties}
+              style={{ "--p": weekState[i].total ? weekState[i].done / weekState[i].total : 1 } as CSSProperties}
               onClick={() => jump(i)}
               title={`Week ${w.n}: ${w.title}`}
               aria-label={`Go to week ${w.n}, ${w.title}, ${weekState[i].done} of ${weekState[i].total} done`}
@@ -117,8 +112,8 @@ export function Plan() {
                   {isOpen && (
                     <div className="unit-body">
                       <ul className="plan-items">
-                        {w.items.map((it) => (
-                          <Item key={it.key} it={it} />
+                        {plan.weeks[i].items.map((x) => (
+                          <Item key={x.it.key} {...x} skip={plan.skip} />
                         ))}
                       </ul>
                     </div>
@@ -136,8 +131,8 @@ export function Plan() {
 function Targets() {
   const st = useStore();
   const now = Date.now();
-  const nextUp = CHECKPOINTS.find((c) => c.by.getTime() >= now);
   const best = st.sync?.user.maxRating ?? 0;
+  const nextUp = nextTarget(best);
   // the last few months are what the next target follows from; years of history would squash it
   const since = Date.now() / 1000 - 240 * 86400;
   const history = (st.sync?.history ?? []).filter((h) => h.t >= since);
@@ -159,7 +154,7 @@ function Targets() {
           const hit = best >= c.rating;
           const days = Math.floor((c.by.getTime() - now) / 86400_000);
           return (
-            <li key={c.rating} className={c === nextUp && !hit ? "current" : ""} style={rk(c.rating)}>
+            <li key={c.rating} className={c === nextUp ? "current" : ""} style={rk(c.rating)}>
               <span className="lv">{c.rating}</span>
               <span className="small">by {shortDate(c.by)}</span>
               <span className="tiny faint">{hit ? "Reached" : days < 0 ? "Date passed" : days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"} left${st.rating !== null && c.rating > st.rating ? `, ${c.rating - st.rating} to gain` : ""}`}</span>
@@ -171,26 +166,33 @@ function Targets() {
   );
 }
 
-function Item({ it }: { it: PlanItem }) {
+function Item({ it, state, auto, skip }: PlanState["weeks"][number]["items"][number] & { skip: PlanState["skip"] }) {
   const st = useStore();
   const [show, setShow] = useState(false);
-  const done = itemDone(it, st.status, st.learned);
-  const solved = it.problems.filter((p) => st.status(p) === "solved").length;
+  const done = state === "done";
+  const asked = it.problems.filter((p) => !skip(p));
+  const solved = asked.filter((p) => st.status(p) === "solved").length;
+  const easy = it.problems.length - asked.length;
   const link = (
     <a className="pname" href={it.href} {...external(it.href)}>
       {it.title}
     </a>
   );
-  const sub = [it.stretch ? "If you have time" : "", it.note ?? ""].filter(Boolean).join(". ");
+  const sub =
+    state === "missed"
+      ? "Not played that week"
+      : [it.stretch ? "If you have time" : "", (it.note ?? "").replace(/\.$/, ""), easy ? `${easy} below your level now, skip ${easy === 1 ? "it" : "them"}` : ""].filter(Boolean).join(". ");
 
   if (!it.problems.length) {
-    const tick = () =>
+    const tick = () => {
+      if (auto) return st.toast(it.round ? "Ticked from your contest history" : "Ticked because the week's problems are done");
       st.set((s) => {
         const learned = { ...s.learned };
         if (learned[it.key] !== undefined) delete learned[it.key];
         else learned[it.key] = Date.now();
         return { learned };
       });
+    };
     return (
       <li className={done ? "done" : ""}>
         <button className={`status ${done ? "solved" : ""}`} onClick={tick} aria-pressed={done} aria-label={`${it.title}: ${done ? "done" : "mark as done"}`}>
@@ -221,7 +223,8 @@ function Item({ it }: { it: PlanItem }) {
         {sub && <span className="small faint">{sub}</span>}
       </div>
       <button className="btn sm ghost" aria-expanded={show} onClick={() => setShow((v) => !v)}>
-        {solved}/{it.problems.length} {show ? "Hide" : "Show"}
+        {asked.length > 0 && `${solved}/${asked.length} `}
+        {show ? "Hide" : "Show"}
       </button>
       {show && (
         <div className="plan-set">

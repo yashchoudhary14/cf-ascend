@@ -3,18 +3,14 @@
 import { ALL_SHEETS, PROBLEMS, problemUrl } from "./data";
 import { CHECK_IDS, CORE_IDS, dsaDone } from "./dsa";
 import { CSES, EXTRAS } from "./extras";
-import { CHECKPOINTS, PLAN, itemDone, planQueue, shortDate, weekDates, weekIndex } from "./plan";
-import type { Status } from "./store";
-import type { SyncData } from "./cf";
+import { nextTarget, readPlan, shortDate, weekDates, type PlanInput } from "./plan";
 import { recentUpsolves, todayKey } from "./trainer";
 
-export interface ReportInput {
+export interface ReportInput extends PlanInput {
   handle: string;
-  sync: SyncData | null;
+  codechef: string;
   manual: Record<string, number>;
-  learned: Record<string, number>;
   starred: Record<string, number>;
-  status: (id: string) => Status;
 }
 export const NEXT_COUNT = 12;
 
@@ -30,17 +26,29 @@ export function buildReport(s: ReportInput, now = new Date()): string {
 
   const u = s.sync?.user;
   out.push(u ? `Codeforces: ${u.handle}, rating ${u.rating ?? "none yet"}${u.maxRating ? `, max ${u.maxRating}` : ""}. Synced ${todayKey(new Date(s.sync!.at))}.` : `Codeforces: ${s.handle || "no handle connected"}, not synced.`);
-  const cp = CHECKPOINTS.find((c) => c.by >= now);
-  if (cp) out.push(`Next target: ${cp.rating} by ${shortDate(cp.by)}.`);
+  const cc = s.ccData;
+  if (cc) out.push(`CodeChef: ${cc.handle}, rating ${cc.rating ?? "none yet"}${cc.max ? `, max ${cc.max}` : ""}. Read ${todayKey(new Date(cc.at))}.`);
+  else if (s.codechef) out.push(`CodeChef: ${s.codechef}, not read yet.`);
+  const cp = nextTarget(u?.maxRating ?? 0);
+  if (cp) out.push(`Next target: ${cp.rating} by ${shortDate(cp.by)}${u?.rating ? `, ${cp.rating - u.rating} to gain` : ""}.`);
 
-  const cur = weekIndex(now);
-  const { queue, behind } = planQueue(status, now);
-  out.push("", `PLAN: now in week ${PLAN[cur].n} (${weekDates(PLAN[cur])}), ${PLAN[cur].title}. ${behind} problems open up to this week.`);
-  PLAN.slice(0, cur + 1).forEach((w) => {
-    const other = w.items.filter((i) => !i.problems.length);
-    const left = other.filter((i) => !itemDone(i, status, s.learned)).map((i) => i.title);
-    out.push(`Week ${w.n}: ${solved(w.problems)}/${w.problems.length} problems${other.length ? `, ${other.length - left.length}/${other.length} reading and contests` : ""}${left.length ? ` (open: ${left.join("; ")})` : ""}`);
-  });
+  const plan = readPlan(s, now);
+  const { cur, queue } = plan;
+  const wk = plan.weeks[cur].week;
+  out.push("", `PLAN: now in week ${wk.n} (${weekDates(wk)}), ${wk.title}. ${plan.thisWeek} problems open this week, ${plan.earlier} from earlier weeks.`);
+  for (const w of plan.weeks.slice(0, cur + 1)) {
+    const list = (state: string) => w.items.filter((x) => !x.it.problems.length && x.state === state).map((x) => x.it.title).join("; ");
+    const easy = w.week.problems.length - w.problems.length;
+    const parts = [`Week ${w.week.n}: ${w.problems.length - w.left.length}/${w.problems.length} problems`];
+    if (easy) parts.push(`${easy} skipped as too easy now`);
+    if (list("open")) parts.push(`open: ${list("open")}`);
+    if (list("missed")) parts.push(`not played: ${list("missed")}`);
+    out.push(parts.join(". "));
+  }
+
+  const fortnight = now.getTime() - 14 * 86400_000;
+  const count = (ts: number[]) => ts.filter((t) => t >= fortnight).length;
+  out.push(`Contests in the last 14 days: ${count(plan.played.cf)} on Codeforces, ${cc ? count(plan.played.cc) : "unknown"} on CodeChef.`);
 
   out.push("", `NEXT ${NEXT_COUNT} IN PLAN ORDER`);
   queue.slice(0, NEXT_COUNT).forEach((q, k) => out.push(`${k + 1}. ${label(q.id)}, week ${q.week}${status(q.id) === "attempted" ? ", tried" : ""}: ${link(q.id)}`));

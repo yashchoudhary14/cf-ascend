@@ -29,7 +29,7 @@ export function CoachSettings() {
         <h2>Share with your coach</h2>
       </div>
       <p className="small muted" style={{ marginBottom: 14, maxWidth: "62ch" }}>
-        A text summary of your plan, the next problems in it, this week's solves and what you're stuck on. It has your Codeforces handle but not your name, email or notes.
+        A text summary of your plan, the next problems in it, this week's solves and what you're stuck on. It has your Codeforces and CodeChef handles but not your name, email or notes.
       </p>
       <button className="btn" onClick={() => copy(buildReport(st), "Summary copied")}>
         <Icon name="copy" size={15} /> Copy progress summary

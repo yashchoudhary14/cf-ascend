@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CFError, fetchRecentAC, fetchSolvedSet, syncUser, type SyncData } from "./cf";
 import { nextRank, rankOf } from "./data";
+import { fetchCodeChef, type CodeChefData } from "./codechef";
 import { EXTRAS } from "./extras";
 
 const KEY = "ascend:v1"; // storage key kept from the first release so saved progress survives
@@ -43,6 +44,8 @@ export interface MockResult {
 }
 export interface Persisted {
   handle: string;
+  codechef: string; // CodeChef handle
+  ccData: CodeChefData | null;
   friends: string[];
   manual: Record<string, number>; // marked solved by hand (ms)
   learned: Record<string, number>;
@@ -67,6 +70,8 @@ export interface Persisted {
 
 export const DEFAULT: Persisted = {
   handle: "",
+  codechef: "",
+  ccData: null,
   friends: [],
   manual: {},
   learned: {},
@@ -121,6 +126,8 @@ interface Store extends Persisted {
   syncing: string | null;
   syncError: string | null;
   runSync: (handle?: string) => Promise<boolean>;
+  ccError: string | null;
+  syncCodeChef: (handle: string) => Promise<boolean>;
   friendSolved: (id: string) => string[];
   rating: number | null;
   toast: (msg: string) => void;
@@ -137,6 +144,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [ccError, setCcError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -225,13 +233,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [set]
   );
 
+  const syncCodeChef = useCallback(
+    async (handle: string) => {
+      setCcError(null);
+      try {
+        set({ codechef: handle, ccData: await fetchCodeChef(handle) });
+        return true;
+      } catch (e) {
+        setCcError((e as Error).message);
+        return false;
+      }
+    },
+    [set]
+  );
+  // also runs when the handle arrives from another device
+  useEffect(() => {
+    const s = stateRef.current;
+    const at = s.ccData?.handle === s.codechef ? s.ccData.at : 0;
+    if (s.codechef && Date.now() - at > 30 * 60_000) syncCodeChef(s.codechef);
+  }, [state.codechef, syncCodeChef]);
+
   // auto-sync on load if the last sync is older than 10 minutes
   const didAuto = useRef(false);
   useEffect(() => {
     if (didAuto.current) return;
     didAuto.current = true;
     const s = stateRef.current;
-    if (s.handle && (!s.sync || Date.now() - s.sync.at > 10 * 60_000)) runSync();
+    if (s.handle && (!s.sync?.rounds || Date.now() - s.sync.at > 10 * 60_000)) runSync();
   }, [runSync]);
 
   // while a timer runs, look at your last few submissions every minute so an accepted one stops it on its own
@@ -331,6 +359,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     syncing,
     syncError,
     runSync,
+    ccError,
+    syncCodeChef,
     friendSolved: (id) => friendIndex.get(id) ?? [],
     rating,
     toast,
@@ -348,7 +378,7 @@ export function useStore() {
 
 export function exportProgress(): string {
   const s = load();
-  const { sync: _sync, friendSync: _f, timer: _t, ...rest } = s;
+  const { sync: _sync, ccData: _cc, friendSync: _f, timer: _t, ...rest } = s;
   return JSON.stringify({ app: "yc-cp", version: 2, exportedAt: new Date().toISOString(), data: rest }, null, 2);
 }
 export function importProgress(text: string): boolean {

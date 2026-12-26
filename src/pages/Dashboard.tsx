@@ -8,7 +8,7 @@ import { fetchContests, type CFContest } from "../lib/cf";
 import { ALL_PROBLEM_IDS, CONTESTS, PROBLEMS, SECTIONS, nextRank, problemUrl, rankOf, sheetById, shortContest } from "../lib/data";
 import { EXTRAS } from "../lib/extras";
 import { PATHS, nextInPath, pathByKey, pathDone } from "../lib/paths";
-import { PLAN, planQueue, weekDates, weekIndex } from "../lib/plan";
+import { readPlan, weekDates } from "../lib/plan";
 import { nextUp, practiceLevel, streak, tagReport, weakTags } from "../lib/recommend";
 import { href } from "../lib/router";
 import { useStore } from "../lib/store";
@@ -207,7 +207,7 @@ function useQueue(): Step[] {
   return useMemo(() => {
     const out: Step[] = [];
     const add = (s: Step | null) => s && !out.some((x) => x.id === s.id) && out.push(s);
-    const plan = planQueue(st.status).queue[0];
+    const plan = readPlan(st).queue[0];
     if (plan) add({ id: plan.id, from: `Plan, week ${plan.week}`, to: "plan" });
     const path = st.activePath ? pathByKey(st.activePath) : undefined;
     const step = path && nextInPath(path, st.status, st.paths[path.key]?.skipped ?? {});
@@ -219,7 +219,7 @@ function useQueue(): Step[] {
       add({ id: p.id, from: sh?.section.id === "ladder" ? `${sh.title} ladder` : sh?.title.replace(" · ", " ") ?? "", to: `sheet/${p.sheet}`, why: p.reason });
     }
     return out.slice(0, 6);
-  }, [st.status, st.solvedAt, st.activePath, st.paths, st.sync, st.rating, st.handle]);
+  }, [st.status, st.learned, st.ccData, st.solvedAt, st.activePath, st.paths, st.sync, st.rating, st.handle]);
 }
 
 function NextUp() {
@@ -311,10 +311,9 @@ function Today() {
   const strk = streak(st.sync?.acDays);
   const shown = Math.max(goal, Math.min(today, 12));
 
-  const cur = weekIndex();
-  const week = PLAN[cur];
-  const { behind } = planQueue(st.status);
-  const weekDone = week.problems.filter((id) => st.status(id) === "solved").length;
+  const plan = readPlan(st);
+  const { week, problems: weekProblems, left } = plan.weeks[plan.cur];
+  const weekDone = weekProblems.length - left.length;
 
   const active = st.activePath ? pathByKey(st.activePath) : undefined;
   const path = active ?? PATHS[stageFor(st.rating)];
@@ -352,10 +351,10 @@ function Today() {
           Plan, week {week.n} <span>{weekDates(week)}</span>
         </span>
         <span className="t">{week.title}</span>
-        {week.problems.length > 0 && <Bar value={weekDone} total={week.problems.length} />}
+        {weekProblems.length > 0 && <Bar value={weekDone} total={weekProblems.length} />}
         <span className="s">
-          {week.problems.length > 0 && `${weekDone} of ${week.problems.length} this week. `}
-          {behind > 0 && `${behind} open from earlier weeks.`}
+          {weekProblems.length > 0 && `${weekDone} of ${weekProblems.length} this week. `}
+          {plan.earlier > 0 && `${plan.earlier} open from earlier weeks.`}
         </span>
       </a>
 

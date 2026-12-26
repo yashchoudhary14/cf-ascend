@@ -5,7 +5,7 @@ A free trainer for climbing from 800 to 2100 on Codeforces and getting ready for
 ## What's inside
 
 - **Learn**: a setup guide (C++ on Windows, macOS or Linux, VS Code, your first submission) and short lessons on contest C++ and how to train.
-- **Plan**: 29 weeks from 30 November 2026 to 20 June 2027, with rating targets. Each week lists its CSES tasks, Competitive Programmer's Handbook chapters, ladder problems, contests and DSA. "Do these next" starts with the oldest unfinished problem.
+- **Plan**: 29 weeks from 30 November 2026 to 20 June 2027, with rating targets. Each week lists its CSES tasks, Competitive Programmer's Handbook chapters, ladder problems, contests and DSA. "Do these next" starts with the oldest unfinished problem. Contests tick themselves from your Codeforces and CodeChef history, reading ticks once its week's problems are done, and Codeforces problems 150 or more below your rating drop out.
 - **Interview DSA**: the NeetCode 150 without the repeats. 64 problems on patterns contests don't drill, 22 quick checks on patterns the CP sheets cover, and the rest optional. LeetCode's paid problems open in NeetCode's free version.
 - **CSES problem set**: eight sections in CSES order.
 - **Beginner basics**: real Div 3 and Div 4 A to C problems, and six starter topic sheets (implementation, brute force, sorting, greedy, strings, math) from 800 to 1200.
@@ -24,6 +24,7 @@ A free trainer for climbing from 800 to 2100 on Codeforces and getting ready for
 - **Guided paths**: each roadmap stage as one ordered run of problems in short units (a topic, mixed practice, a real-round checkpoint), served one problem at a time.
 - **C++ templates**: 13 short, tested snippets (DSU, Fenwick, segment tree, Dijkstra, LCA, hashing and more).
 - **Sign-in and cloud sync** (optional): Google or email sign-in keeps progress in step across devices.
+- **CodeChef**: add a handle in Settings to bring in your rating and rated contests.
 - **Share with your coach**: copy a text summary of your progress, or keep a read-only link to it up to date.
 - Editorial and YouTube video-solution links on every problem, spoiler-free mode (hide tags, hide ratings), friends' solves, backup export and import, light and dark themes.
 
@@ -48,7 +49,7 @@ npm run data:fresh   # refresh only the Fresh sheet and the analysis
 npm run data:lists   # refresh the CSES sections and the DSA list
 ```
 
-Progress is stored in the browser's localStorage, and in Firestore too when sign-in is on. The plan's weeks are in `src/lib/plan.ts` and the DSA split is in `src/lib/dsa.ts`. CSES and LeetCode have no API the site can sync from, so those problems are ticked by hand. Data comes from the public Codeforces API, CSES and the NeetCode 150 list. Not affiliated with any of them.
+Progress is stored in the browser's localStorage, and in Firestore too when sign-in is on. The plan's weeks are in `src/lib/plan.ts` and the DSA split is in `src/lib/dsa.ts`. CSES and LeetCode have no API the site can sync from, so those problems are ticked by hand. CodeChef has no public API either, so its profile is read through a community service, [codechef-api.vercel.app](https://github.com/deepaksuthar40128/Codechef-API); if that is down, the last copy is kept and contests can be ticked by hand. Data comes from the public Codeforces API, CSES and the NeetCode 150 list. Not affiliated with any of them.
 
 ## Turn on sign-in and sync
 
