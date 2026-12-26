@@ -53,6 +53,7 @@ interface CFSubmission {
   creationTimeSeconds: number;
   problem: { contestId?: number; index: string; name: string; rating?: number; tags: string[] };
   verdict?: string;
+  author?: { participantType?: string; startTimeSeconds?: number };
 }
 interface CFRatingChange {
   contestId: number;
@@ -89,6 +90,7 @@ export interface SyncData {
   tagStats: Record<string, { n: number; sum: number }>; // solved count & rating sum per tag (rated problems)
   ratingDist: Record<string, number>; // problem rating -> solved count
   history: { t: number; r: number; d: number; rank: number; name: string; id: number }[];
+  rounds?: Record<string, number>; // rounds taken part in, live or virtual: contest id -> start (unix s)
   totalSubs: number;
 }
 
@@ -114,6 +116,7 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
   const tagStats: Record<string, { n: number; sum: number }> = {};
   const ratingDist: Record<string, number> = {};
   const cutoff = Date.now() / 1000 - 400 * 86400;
+  const rounds: Record<string, number> = {};
 
   // oldest first so the first AC wins
   for (let k = subs.length - 1; k >= 0; k--) {
@@ -121,6 +124,8 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
     const c = s.problem.contestId;
     if (!c || c >= 100000) continue; // skip gym / acmsguru
     const id = `${c}${s.problem.index}`;
+    const as = s.author?.participantType;
+    if (as === "CONTESTANT" || as === "OUT_OF_COMPETITION" || as === "VIRTUAL") rounds[c] ??= s.author?.startTimeSeconds ?? s.creationTimeSeconds;
     if (s.creationTimeSeconds > cutoff) {
       const dk = dayKey(s.creationTimeSeconds);
       days[dk] = (days[dk] || 0) + 1;
@@ -159,7 +164,7 @@ export async function syncUser(handle: string, onStep?: (s: string) => void): Pr
     id: ch.contestId,
   }));
 
-  return { at: Date.now(), user, solved, attempted, tried: triedInfo, days, acDays, tagStats, ratingDist, history, totalSubs: subs.length };
+  return { at: Date.now(), user, solved, attempted, tried: triedInfo, days, acDays, tagStats, ratingDist, history, rounds, totalSubs: subs.length };
 }
 
 /** Lightweight solved-set fetch for friends. */

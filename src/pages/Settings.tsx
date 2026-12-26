@@ -7,6 +7,59 @@ import { useAccount } from "../lib/account";
 import { GENERAL_RESOURCES } from "../lib/resources";
 import { exportProgress, importProgress, useStore } from "../lib/store";
 
+function CodeChefSettings() {
+  const st = useStore();
+  const [handle, setHandle] = useState(st.codechef);
+  const [busy, setBusy] = useState(false);
+  const cc = st.ccData;
+  return (
+    <section className="sec">
+      <div className="sec-head">
+        <h2>CodeChef account</h2>
+        {cc && <span className="small faint">Last read {ago(cc.at)}</span>}
+      </div>
+      <form
+        className="field"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const h = handle.trim();
+          if (!h) return;
+          setBusy(true);
+          if (await st.syncCodeChef(h)) st.toast("CodeChef connected");
+          setBusy(false);
+        }}
+      >
+        <label htmlFor="s-cc">CodeChef handle</label>
+        <div className="row-flex" style={{ flexWrap: "nowrap" }}>
+          <input id="s-cc" className="input" style={{ flex: 1 }} value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="Your CodeChef handle" spellCheck={false} autoComplete="off" />
+          <button className="btn primary" disabled={busy}>
+            {busy ? "Reading…" : "Save"}
+          </button>
+        </div>
+        {st.ccError ? (
+          <span className="error">{st.ccError}</span>
+        ) : (
+          <span className="help">
+            {cc ? `Rating ${cc.rating ?? "none yet"}, ${cc.contests.length} rated contests. ` : ""}Rated contests tick themselves on the plan. Your handle is looked up through codechef-api.vercel.app, a free community service, because CodeChef has no public API.
+          </span>
+        )}
+      </form>
+      {st.codechef && (
+        <button
+          className="btn sm ghost"
+          style={{ marginTop: 12 }}
+          onClick={() => {
+            st.set({ codechef: "", ccData: null });
+            setHandle("");
+          }}
+        >
+          Disconnect
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function Settings() {
   const st = useStore();
   const account = useAccount();
@@ -71,6 +124,8 @@ export function Settings() {
           </button>
         )}
       </section>
+
+      <CodeChefSettings />
 
       <CoachSettings />
 

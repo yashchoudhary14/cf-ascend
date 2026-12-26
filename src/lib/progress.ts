@@ -2,7 +2,7 @@
 // Codeforces sync data isn't included: it's re-fetched from your handle on each device.
 import { DEFAULT, type Persisted } from "./store";
 
-export const SYNCED = ["handle", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "learned", "paths", "activePath", "coachId"] as const;
+export const SYNCED = ["handle", "codechef", "friends", "manual", "starred", "revCount", "notes", "settings", "mockHistory", "solveTimes", "feel", "badges", "badgesSeeded", "learned", "paths", "activePath", "coachId"] as const;
 export type Progress = Pick<Persisted, (typeof SYNCED)[number]>;
 
 export function pickProgress(s: Persisted): Progress {
@@ -33,6 +33,7 @@ export function parseProgress(json: string): Progress | null {
   if (isObj(raw.feel)) for (const [k, x] of Object.entries(raw.feel)) if (x === 1 || x === 2 || x === 3) feel[k] = x;
   return {
     handle: typeof raw.handle === "string" ? raw.handle : "",
+    codechef: typeof raw.codechef === "string" ? raw.codechef : "",
     friends: Array.isArray(raw.friends) ? raw.friends.filter((f): f is string => typeof f === "string") : [],
     manual: numMap(raw.manual),
     learned: numMap(raw.learned),
@@ -76,6 +77,7 @@ export function mergeProgress(base: Progress, other: Progress): Progress {
   const mockHistory = [...base.mockHistory, ...other.mockHistory.filter((m) => !seen.has(m.at))].sort((a, b) => a.at - b.at).slice(-50);
   return {
     handle: base.handle || other.handle,
+    codechef: base.codechef || other.codechef,
     friends,
     manual: unionNum(base.manual, other.manual, Math.min),
     learned: unionNum(base.learned, other.learned, Math.min),
